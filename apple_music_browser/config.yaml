@@ -15,16 +15,18 @@ audio: true
 ports:
   8765/tcp: 8765
 ports_description:
-  8765/tcp: Authenticated TLS Streamable HTTP MCP (enable in options)
+  8765/tcp: TLS MCP only; clear host port for internal_http mode
 map:
   - ssl:ro
 options:
   mcp_enabled: false
+  mcp_mode: tls
   mcp_token: ""
   mcp_certfile: apple-music/fullchain.pem
   mcp_keyfile: apple-music/privkey.pem
 schema:
   mcp_enabled: bool
+  mcp_mode: list(tls|internal_http)
   mcp_token: password
   mcp_certfile: str
   mcp_keyfile: str

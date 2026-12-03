@@ -223,6 +223,7 @@ if __name__ == "__main__":
         stopped.wait()
     else:
         token, certfile, keyfile = settings
+        # Both TLS paths are None only for explicitly verified internal_http mode.
         uvicorn.run(AuthenticatedMCP(mcp.streamable_http_app(), token),
                     host="0.0.0.0", port=8765, ssl_certfile=certfile,
                     ssl_keyfile=keyfile, access_log=False,

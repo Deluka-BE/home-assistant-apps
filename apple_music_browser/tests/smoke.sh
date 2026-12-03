@@ -124,6 +124,7 @@ s.close()'
 json.load(open("/data/browser/chrome/Default/Preferences"))
 assert not pathlib.Path("/data/browser/chrome/SingletonLock").is_symlink(), "Browser did not close cleanly"
 print("Disabled MCP has no listener; ingress works; Chrome closes cleanly with persistent profile: PASS")'
+    sh apple_music_browser/tests/internal_http_smoke.sh
     exit 0
   fi
   sleep 2

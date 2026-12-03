@@ -42,6 +42,8 @@ The noVNC desktop continues to use HA authentication and the existing relative p
 MCP is disabled by default. Configure the following in the add-on configuration UI:
 
 - `mcp_enabled`: enable after configuring the remaining fields.
+- `mcp_mode`: `tls` (default, including existing configurations without this option)
+  or explicitly `internal_http`. TLS never falls back to HTTP on any error.
 - `mcp_token`: a unique cryptographically random bearer secret, at least 32 ASCII
   characters without whitespace. Generate locally in a password manager; do not use
   your Apple password, HA access token or an Ingress token. The password field hides
@@ -72,7 +74,47 @@ health endpoint. SDK hostname checks are disabled deliberately because LAN IPs a
 addon DNS names vary; TLS hostname verification, bearer authentication and rejection of
 all browser Origins form the boundary instead. Keep certificate verification enabled.
 
-### Windows MCP Inspector
+### Internal HTTP for MCPHub on the same HAOS installation
+
+Select `mcp_mode: internal_http` and retain `mcp_enabled: true` and a valid
+`mcp_token`. In the add-on **Network** settings, clear the host port for `8765/tcp`
+(do not enter `0`), save, and restart. The default TLS host-port mapping is kept
+for existing TLS users; selecting HTTP does not change it automatically. HTTP
+refuses to start until Supervisor confirms the mapping is `null` and host
+networking is disabled. Missing/unavailable Supervisor information also fails
+closed. No certificate or key is read or required in this mode.
+
+From MCPHub running as another add-on on the same HAOS internal network, use
+Streamable HTTP at `http://<actual-addon-hostname>:8765/mcp` with the header
+`Authorization: Bearer <secret-from-MCPHub-secret-storage>`. Use the real
+Supervisor DNS hostname (the installed add-on ID with underscores replaced by
+hyphens); do not use `localhost`, the HAOS LAN address, or the ingress URL.
+Bearer authentication, rejection of every Origin header, POST-only `/mcp`,
+stateless JSON responses and all tools are identical in both modes. HTTP is
+plaintext within the HAOS bridge: other services on that bridge are trusted.
+This changes no MCPHub implementation or settings automatically.
+
+HAOS separates internal listening ports from host port publication: apps can
+reach each other's hostname/listening port without a published port. The startup
+check reads only `GET http://supervisor/addons/self/info` using the existing
+`SUPERVISOR_TOKEN`; this self endpoint needs no additional API permission. It
+never changes network settings or logs the response or credentials. See the
+[HAOS network configuration reference](https://contributors.home-assistant.io/apps/reference/configuration/#network),
+[internal app communication](https://contributors.home-assistant.io/apps/guides/communication/#other-apps),
+and [Supervisor self API permissions](https://contributors.home-assistant.io/apps/supervisor-api/#without-any-extra-permission).
+
+To return to TLS, select `tls`, configure the certificate/key, and restart;
+publish a host port only if LAN access is wanted. The noVNC ingress web interface
+and its authentication do not depend on either MCP mode.
+
+The native Docker smoke suite also runs `tests/internal_http_smoke.sh`: it checks
+actual empty Docker port bindings, then connects from a sibling container using
+the real facade and MCP SDK over HTTP. Its Supervisor response and upstream
+browser/API are explicit test fixtures; it does not contact a HAOS installation
+or an Apple account. Unit tests cover fail-closed Supervisor responses, unchanged
+TLS defaults, missing certificates, Bearer authentication and Origin rejection.
+
+### Windows MCP Inspector (TLS mode)
 
 Install Node.js and run `npx @modelcontextprotocol/inspector` locally. For a private CA,
 set `NODE_EXTRA_CA_CERTS` to its PEM certificate **before** starting Inspector (PowerShell:
