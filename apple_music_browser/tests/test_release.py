@@ -11,6 +11,10 @@ class ReleaseTests(unittest.TestCase):
         if not (directory / "release.json").exists():
             directory = Path("/opt/addon")
         release = json.loads((directory / "release.json").read_text())["version"]
-        self.assertRegex(release, r"^[0-9]+\.[0-9]+\.[0-9]+$")
+        self.assertRegex(release, r"^[0-9]+\.[0-9]+\.[0-9]+(?:-alpha\.[0-9]+)?$")
         self.assertEqual(re.search(r'^version: "([^"]+)"', (directory / "config.yaml").read_text(), re.M)[1], release)
         self.assertIn('io.hass.version="' + release + '"', (directory / "Dockerfile").read_text())
+
+        if "-alpha." in release:
+            # Test distributions must build locally rather than pull an absent tag.
+            self.assertNotRegex((directory / "config.yaml").read_text(), r"(?m)^image:")

@@ -1,8 +1,36 @@
 # Apple Music Browser
 
-Experimental ARM64 Home Assistant OS add-on. Source is maintained in this repository;
-GitHub Actions builds the image on a native ARM64 runner. No HAOS install or restart
-is part of development or CI. The five existing add-ons are independent and unchanged.
+Experimental ARM64 Home Assistant OS add-on. Source is maintained in this repository.
+The stable distribution uses a native ARM64 CI image; this test branch builds locally
+on HAOS. No HAOS install or restart is part of development or CI. Other add-ons are
+independent and unchanged.
+
+## RPi 4 test: 0.1.12-alpha.1
+
+Add `https://github.com/Deluka-BE/home-assistant-apps#apple-music-internal-http`
+in the HAOS store repository settings and install this repository's **0.1.12-alpha.1**
+entry. Requires 64-bit HAOS (`aarch64`) and a Supervisor using the documented
+[BuildKit builder](https://contributors.home-assistant.io/apps/guides/dockerfile/#build-arguments).
+There is no `image` entry: the Pi builds locally, with Internet/storage/time needed
+for the existing dependencies. Supervisor selects `linux/arm64`, so `TARGETARCH`
+is `arm64`; the fixed Debian base needs no `build.yaml`. No Pi/ARM64 build was run here.
+
+This is a separate add-on beside stable: its own `/data`, browser profile and
+Apple login via noVNC. Before starting internal HTTP, clear the `8765/tcp` host
+port, set `mcp_enabled: true`, `mcp_mode: internal_http`, and a fresh random
+`mcp_token` (32+ ASCII characters, no whitespace). Certificates are not needed
+in this explicit mode; TLS remains the default. Avoid host-port conflicts and
+simultaneous playback to the same audio output; choose distinct outputs or stop
+playback in one add-on.
+
+MCPHub on the same HAOS bridge: **Streamable HTTP**,
+`http://<test-addon-hostname>:8765/mcp`, header `Authorization: Bearer <test-token>`,
+no Origin header. Find the installed full slug in the add-on page URL or
+`ha addons list`, confirm with `ha addons info <slug>`, then replace `_` by `-`
+for internal DNS. For the exact URL above, expect `48cdba4f_apple_music_browser`
+and `48cdba4f-apple-music-browser`. Verify the installed slug: the repo hash is
+[SHA-1 of the entire lowercase URL, first 8 hex characters](https://github.com/home-assistant/supervisor/blob/main/supervisor/store/utils.py),
+including `#branch`; `.git` or a trailing slash changes it.
 
 Open the Home Assistant sidebar panel and sign in at music.apple.com with your normal
 Apple account, including 2FA. There is no Apple Developer account, developer-token
