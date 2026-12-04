@@ -1,36 +1,13 @@
 # Apple Music Browser
 
 Experimental ARM64 Home Assistant OS add-on. Source is maintained in this repository.
-The stable distribution uses a native ARM64 CI image; this test branch builds locally
-on HAOS. No HAOS install or restart is part of development or CI. Other add-ons are
-independent and unchanged.
+The stable distribution uses a native ARM64 CI image. Other add-ons are independent and unchanged.
 
-## RPi 4 test: 0.1.12-alpha.1
+## Installation: 0.1.12
 
-Add `https://github.com/Deluka-BE/home-assistant-apps#apple-music-internal-http`
-in the HAOS store repository settings and install this repository's **0.1.12-alpha.1**
-entry. Requires 64-bit HAOS (`aarch64`) and a Supervisor using the documented
-[BuildKit builder](https://contributors.home-assistant.io/apps/guides/dockerfile/#build-arguments).
-There is no `image` entry: the Pi builds locally, with Internet/storage/time needed
-for the existing dependencies. Supervisor selects `linux/arm64`, so `TARGETARCH`
-is `arm64`; the fixed Debian base needs no `build.yaml`. No Pi/ARM64 build was run here.
+Add `https://github.com/Deluka-BE/home-assistant-apps` to the HAOS store and install Apple Music Browser on 64-bit HAOS. For MCPHub on the same HAOS installation, clear the `8765/tcp` host port, enable MCP, select `internal_http`, and generate a unique random token of at least 32 ASCII characters without whitespace. TLS remains the default. Use the actual installed add-on hostname (full slug with underscores replaced by hyphens) in MCPHub: `http://<addon-hostname>:8765/mcp`, Streamable HTTP, with `Authorization: Bearer <secret>` and no Origin header.
 
-This is a separate add-on beside stable: its own `/data`, browser profile and
-Apple login via noVNC. Before starting internal HTTP, clear the `8765/tcp` host
-port, set `mcp_enabled: true`, `mcp_mode: internal_http`, and a fresh random
-`mcp_token` (32+ ASCII characters, no whitespace). Certificates are not needed
-in this explicit mode; TLS remains the default. Avoid host-port conflicts and
-simultaneous playback to the same audio output; choose distinct outputs or stop
-playback in one add-on.
-
-MCPHub on the same HAOS bridge: **Streamable HTTP**,
-`http://<test-addon-hostname>:8765/mcp`, header `Authorization: Bearer <test-token>`,
-no Origin header. Find the installed full slug in the add-on page URL or
-`ha addons list`, confirm with `ha addons info <slug>`, then replace `_` by `-`
-for internal DNS. For the exact URL above, expect `48cdba4f_apple_music_browser`
-and `48cdba4f-apple-music-browser`. Verify the installed slug: the repo hash is
-[SHA-1 of the entire lowercase URL, first 8 hex characters](https://github.com/home-assistant/supervisor/blob/main/supervisor/store/utils.py),
-including `#branch`; `.git` or a trailing slash changes it.
+If migrating from the alpha test repository, note that the official add-on has a different slug and separate data; back up the existing add-on, install the official version, configure a new token and sign in again if required. Change the MCPHub server URL to the official add-on hostname. Verify operation before removing the test installation. Do not run both players on the same audio output simultaneously.
 
 Open the Home Assistant sidebar panel and sign in at music.apple.com with your normal
 Apple account, including 2FA. There is no Apple Developer account, developer-token

@@ -1,5 +1,5 @@
 name: Apple Music Browser
-version: "0.1.12-alpha.1"
+version: "0.1.12"
 slug: apple_music_browser
 description: Persistent Apple Music browser with MCP playlist and library management
 arch:
@@ -31,3 +31,4 @@ schema:
   mcp_certfile: str
   mcp_keyfile: str
 url: https://github.com/Deluka-BE/home-assistant-apps/tree/main/apple_music_browser
+image: ghcr.io/deluka-be/ha-apple-music-browser-{arch}
