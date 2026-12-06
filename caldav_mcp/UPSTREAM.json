@@ -1,0 +1,256 @@
+{
+  "repository": "Deluka-BE/personal-mcp-gateway",
+  "commit": "184aeb5fc9ba54ba018eb37c2f4e2944a7aef3bf",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c37ca00a9d7e1e32602f75e233e3bdb1b25fb967",
+      "size": 7185,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/c37ca00a9d7e1e32602f75e233e3bdb1b25fb967"
+    },
+    {
+      "path": "docker/requirements-test.lock",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "da7a0164c2b589fe8aa42bf04ba964ade93f3017",
+      "size": 93,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/da7a0164c2b589fe8aa42bf04ba964ade93f3017"
+    },
+    {
+      "path": "docker/requirements.lock",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6a183cb3658849127a105c3e3adc5a09d35e0145",
+      "size": 1139,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/6a183cb3658849127a105c3e3adc5a09d35e0145"
+    },
+    {
+      "path": "hevy_mcp/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2eb5f231eb59a3b3ae6d7bd63a90efef71f8181b",
+      "size": 45,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/2eb5f231eb59a3b3ae6d7bd63a90efef71f8181b"
+    },
+    {
+      "path": "hevy_mcp/providers/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7ea5566049fefddf2cc8dc83b6b4384a1e01e5a7",
+      "size": 86,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/7ea5566049fefddf2cc8dc83b6b4384a1e01e5a7"
+    },
+    {
+      "path": "hevy_mcp/providers/calendar/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "95d84c6e5cd9842f6c40a14533bd21040c459a98",
+      "size": 69,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/95d84c6e5cd9842f6c40a14533bd21040c459a98"
+    },
+    {
+      "path": "hevy_mcp/providers/calendar/config.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dbfbe45721bb08bba5d410530250e273fd0b9ba4",
+      "size": 2024,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/dbfbe45721bb08bba5d410530250e273fd0b9ba4"
+    },
+    {
+      "path": "hevy_mcp/providers/calendar/create.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3e0d074609170fc1c832d98052fe3e2594111dd8",
+      "size": 8123,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/3e0d074609170fc1c832d98052fe3e2594111dd8"
+    },
+    {
+      "path": "hevy_mcp/providers/calendar/delete_occurrence.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4fa668eb57fd1742b6132b371c913bfb230b4ead",
+      "size": 10841,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/4fa668eb57fd1742b6132b371c913bfb230b4ead"
+    },
+    {
+      "path": "hevy_mcp/providers/calendar/diagnostics.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d9d62565176f0cc5ebfc37b9166ba8ebea2e3436",
+      "size": 6445,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/d9d62565176f0cc5ebfc37b9166ba8ebea2e3436"
+    },
+    {
+      "path": "hevy_mcp/providers/calendar/emoji_data.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "df85bd3c8700aec5ae5fc01ed5faf401fe0629db",
+      "size": 27713,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/df85bd3c8700aec5ae5fc01ed5faf401fe0629db"
+    },
+    {
+      "path": "hevy_mcp/providers/calendar/event_ids.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c23b62d207c98d6014a8d047e8f6bd9367f3aaea",
+      "size": 7473,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/c23b62d207c98d6014a8d047e8f6bd9367f3aaea"
+    },
+    {
+      "path": "hevy_mcp/providers/calendar/models.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5bbf69fdf88eb71f6e350610e5013f0805dc9991",
+      "size": 1445,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/5bbf69fdf88eb71f6e350610e5013f0805dc9991"
+    },
+    {
+      "path": "hevy_mcp/providers/calendar/mutate.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0f1772a841a9550ea424e48cbc8c31bb1c50b044",
+      "size": 8235,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/0f1772a841a9550ea424e48cbc8c31bb1c50b044"
+    },
+    {
+      "path": "hevy_mcp/providers/calendar/provider.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "30f3169d497e72e0963df952825657a2d92e47b3",
+      "size": 30690,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/30f3169d497e72e0963df952825657a2d92e47b3"
+    },
+    {
+      "path": "hevy_mcp/providers/calendar/report_diagnostic.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8a7c2a78b333d0f62d7860c4c60f43c400e096db",
+      "size": 3498,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/8a7c2a78b333d0f62d7860c4c60f43c400e096db"
+    },
+    {
+      "path": "hevy_mcp/providers/calendar/timezone_diagnostic.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4735f15881711ed369bb08fff4a75b7e52962ff1",
+      "size": 2659,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/4735f15881711ed369bb08fff4a75b7e52962ff1"
+    },
+    {
+      "path": "hevy_mcp/providers/calendar/tools.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2cceb75c5c4aef72733ea62dfd52171f978e84fb",
+      "size": 7809,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/2cceb75c5c4aef72733ea62dfd52171f978e84fb"
+    },
+    {
+      "path": "tests/test_calendar.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4a38e6f79ceef683a00f9fa58bcf0cf3a8151ee6",
+      "size": 24408,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/4a38e6f79ceef683a00f9fa58bcf0cf3a8151ee6"
+    },
+    {
+      "path": "tests/test_calendar_create.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "21e979dc956535530549560f77cd2b48418ac64b",
+      "size": 22499,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/21e979dc956535530549560f77cd2b48418ac64b"
+    },
+    {
+      "path": "tests/test_calendar_delete_occurrence.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "20bbb0dbe99a4d7ebda369f416635e66b521fe15",
+      "size": 16736,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/20bbb0dbe99a4d7ebda369f416635e66b521fe15"
+    },
+    {
+      "path": "tests/test_calendar_diagnostics.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a57dd20fafd71d866618ee50d77bca2f7f3b3545",
+      "size": 6682,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/a57dd20fafd71d866618ee50d77bca2f7f3b3545"
+    },
+    {
+      "path": "tests/test_calendar_floating.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "70a41264dc8ad4e5b13d4caf19501cca86f3517e",
+      "size": 10182,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/70a41264dc8ad4e5b13d4caf19501cca86f3517e"
+    },
+    {
+      "path": "tests/test_calendar_mutation_auth.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "81f5eb18d48265187151bc83efc79e9778aa045d",
+      "size": 14519,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/81f5eb18d48265187151bc83efc79e9778aa045d"
+    },
+    {
+      "path": "tests/test_calendar_report_diagnostic.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e64bc4f6ad6ea5858b81e73a78d84500df2dcaab",
+      "size": 7347,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/e64bc4f6ad6ea5858b81e73a78d84500df2dcaab"
+    },
+    {
+      "path": "tests/test_calendar_resource_get.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "efe12386d9c98c9b71abd9c664ab825813ec7e68",
+      "size": 20008,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/efe12386d9c98c9b71abd9c664ab825813ec7e68"
+    },
+    {
+      "path": "tests/test_calendar_timezone.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "13b3274c346d0feef78366d507b8776727c9f95c",
+      "size": 4628,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/13b3274c346d0feef78366d507b8776727c9f95c"
+    },
+    {
+      "path": "docker/start.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "291b6e2bef38fa7281b3002d0b79510096867a4d",
+      "size": 15499,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/291b6e2bef38fa7281b3002d0b79510096867a4d"
+    },
+    {
+      "path": "tests/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "tests/test_container_config.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5b469bc72af6f48a128e4a6265f71a7881c4c5da",
+      "size": 13779,
+      "url": "https://api.github.com/repos/Deluka-BE/personal-mcp-gateway/git/blobs/5b469bc72af6f48a128e4a6265f71a7881c4c5da"
+    }
+  ],
+  "test_adaptations": {
+    "tests/test_calendar.py": {
+      "adapted_blob_sha": "57d1aa3650284c40dcb30c378e03b6ed3565da84",
+      "reason": "Removed four Gateway-only bootstrap/26-tool/Hevy/Auth0 checks and their bootstrap import; standalone options, seven-tool HTTP and Bearer checks live in tests/test_addon.py. All provider regression methods retained. Normalized trailing blank line."
+    },
+    "tests/test_calendar_create.py": {
+      "adapted_blob_sha": "e52568cf9d89263d66425093372bd20272746550",
+      "reason": "Replaced only the Gateway/Auth0 setup in the secured create/read/no-unauthorized-write integration test with the standalone Bearer app; original assertions retained."
+    }
+  }
+}

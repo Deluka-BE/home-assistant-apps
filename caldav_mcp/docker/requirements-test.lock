@@ -1,0 +1,2 @@
+# Test-only YAML parser; never installed in the production image or on Render.
+PyYAML==6.0.3
