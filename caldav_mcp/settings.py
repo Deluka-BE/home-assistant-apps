@@ -37,6 +37,15 @@ def load_settings(path=Path('/data/options.json')):
     try:
         if Settings.from_env(env) is None:
             raise CalendarError()
-    except CalendarError:
-        raise SettingsError('Check the HTTPS iCloud URL, account name and Apple app-specific password.') from None
+    except CalendarError as error:
+        # Only known, static provider diagnostics may reach the startup log.
+        messages = {
+            'CalDAV requires URL, username and an Apple app-specific password together.':
+                'Check the CalDAV fields for surrounding whitespace or control characters.',
+            'CALDAV_URL must be an HTTPS iCloud URL without credentials, query or fragment.':
+                'caldav_url must be an HTTPS iCloud URL without credentials, query or fragment.',
+            'CALDAV_PASSWORD must have the Apple app-specific password format; never use your normal Apple Account password.':
+                'caldav_password is not in the Apple app-specific format (four groups of four lowercase letters).',
+        }
+        raise SettingsError(messages.get(str(error), 'Invalid CalDAV options.')) from None
     return token, env

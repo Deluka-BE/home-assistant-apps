@@ -78,6 +78,18 @@ class OptionsTests(TestCase):
                 self.assertNotIn(TOKEN, str(raised.exception))
 
 
+    def test_invalid_provider_options_report_only_safe_field_diagnostics(self):
+        for key, value, message in (
+            ('caldav_url', 'https://private-marker.invalid', 'caldav_url must be'),
+            ('caldav_password', 'private-marker', 'caldav_password is not'),
+            ('caldav_username', ' private-marker', 'surrounding whitespace'),
+        ):
+            with self.subTest(key=key), self.assertRaises(ValueError) as raised:
+                self.load({**options(), key: value})
+            self.assertIn(message, str(raised.exception))
+            self.assertNotIn('private-marker', str(raised.exception))
+
+
 class NetworkTests(TestCase):
     def verify(self, info, status=200, raw=None):
         response = Mock(status=status)
