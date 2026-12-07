@@ -3,8 +3,8 @@ import logging
 import os
 import sys
 import uvicorn
-from settings import load_settings
-from security import require_internal_network, PORT
+from settings import SettingsError, load_settings
+from security import NetworkError, PORT, require_internal_network
 from app import build_app
 
 
@@ -20,16 +20,22 @@ def configure_logging():
 def main():
     os.umask(0o077)
     configure_logging()
+    stage = 'options'
     try:
         token, env = load_settings()
+        stage = 'network'
         hostname = require_internal_network()
+        stage = 'application'
         # HAOS options replace every CalDAV field; inherited values cannot fill gaps.
         os.environ.update(env)
         application, _ = build_app(token, hostname)
-    except Exception:
-        print('CalDAV MCP startup refused: check add-on options and internal network settings.',
-              file=sys.stderr)
+    except (SettingsError, NetworkError) as error:
+        print(f'CalDAV MCP startup refused [{stage}]: {error}', file=sys.stderr)
         return 1
+    except Exception:
+        print(f'CalDAV MCP startup refused [{stage}]: unexpected error.', file=sys.stderr)
+        return 1
+    print('CalDAV MCP startup checks passed; opening internal HTTP port 8765.', flush=True)
     # SDK validation errors can include event arguments. Only provider-approved
     # diagnostic logging remains; never emit framework traceback/request payloads.
     uvicorn.run(application, host='0.0.0.0', port=PORT, workers=1, proxy_headers=False,

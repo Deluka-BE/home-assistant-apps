@@ -301,8 +301,37 @@ class PackagingTests(TestCase):
                 {'load_settings': settings, 'require_internal_network': network,
                  'build_app': app}[failing].side_effect = ValueError('private-marker')
                 self.assertEqual(run.main(), 1)
+                stage = {'load_settings': 'options', 'require_internal_network': 'network',
+                         'build_app': 'application'}[failing]
+                self.assertIn(f'[{stage}]', stderr.getvalue())
                 self.assertNotIn('private-marker', stderr.getvalue())
                 serve.assert_not_called()
+
+    def test_startup_explains_empty_token_and_published_port(self):
+        for failed_check, expected in (('options', 'mcp_token must contain'),
+                                       ('network', 'A host port is published')):
+            with self.subTest(failed_check=failed_check), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / 'options.json'
+                values = options()
+                if failed_check == 'options':
+                    values['mcp_token'] = 'private-marker'
+                path.write_text(json.dumps(values))
+                response = Mock(status=200)
+                response.read.return_value = json.dumps({
+                    'result': 'ok', 'data': {'host_network': False,
+                    'network': {'8765/tcp': 8765}, 'hostname': 'private-marker'}
+                }).encode()
+                with patch('run.load_settings', side_effect=lambda: load_settings(path)), \
+                     patch.dict(os.environ, {'SUPERVISOR_TOKEN': 'synthetic-supervisor'}, clear=True), \
+                     patch('security.http.client.HTTPConnection') as connection, \
+                     patch('run.uvicorn.run') as serve, \
+                     patch('sys.stderr', new_callable=io.StringIO) as stderr:
+                    connection.return_value.getresponse.return_value = response
+                    self.assertEqual(run.main(), 1)
+                    self.assertIn(f'[{failed_check}]', stderr.getvalue())
+                    self.assertIn(expected, stderr.getvalue())
+                    self.assertNotIn('private-marker', stderr.getvalue())
+                    serve.assert_not_called()
 
     def test_startup_runs_one_worker_without_proxy_or_access_logs(self):
         application = Mock()
