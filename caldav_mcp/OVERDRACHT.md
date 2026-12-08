@@ -2,6 +2,30 @@
 
 Bijgewerkt op 8 december 2026. Project: `home-assistant-apps`.
 
+## Eigen logging in ontwikkeling
+
+De veilige publicatiebasis staat op GitHub `main` op commit `4805bbb` als
+`CalDav MCP 0.1.0-alpha.2`. De nieuwe logfunctie staat op branch
+`caldav-own-logging`, versie `0.1.0-alpha.3`.
+
+Op verzoek van de gebruiker krijgt de add-on eigen opslag en een logpagina via
+HAOS-ingress, met DEBUG/INFO/WARN/ERROR, tijdstempels met UTC-offset, maximaal
+tien dagen en 20.000 regels, en een bevestigde wisactie. Nieuwe app-logregels
+worden niet naar de centrale HAOS-journal doorgestuurd; de logmap is uitgesloten
+van nieuwe add-onback-ups. Oude HAOS-historiek wordt niet in de pagina overgenomen.
+
+De zeven MCP-toolcontracten zijn ongewijzigd. De offline-suite bevat nu 211
+geslaagde tests, inclusief exacte toolcontractvergelijking, ingress/CSRF,
+retentie, blijvend leegmaken en het blijven werken van kalendercalls bij een
+runtime-logstoring. Node heeft ook de JavaScript-syntaxis en een offline
+DOM/fetch-test voor late antwoorden na leegmaken, veilige tekstweergave en
+live niveauwijziging gecontroleerd. De nieuwe
+logpagina en gewijzigde HAOS-ingressconfiguratie zijn nog niet op de RPi4
+geïnstalleerd of native getest. De live kalendercontroles hieronder beschrijven
+de eerder bewezen kalenderfuncties.
+
+## Bewezen kalenderwerking
+
 De standalone CalDAV MCP werkt op de RPi4. Alle zeven tools zijn beschikbaar
 via de RPi4-hub. De kalenderlijst, afsprakenlijst en het ophalen van één afspraak
 zijn daadwerkelijk uitgevoerd vanuit een lokale Codex-sessie en geslaagd.

@@ -54,9 +54,10 @@ class OptionsTests(TestCase):
 
     def test_options_are_authoritative_and_do_not_mutate_file(self):
         with patch.dict(os.environ, {'CALDAV_PASSWORD': 'stale-secret'}, clear=True):
-            token, env = self.load(options())
+            token, env, level = self.load(options())
             self.assertEqual(token, TOKEN)
             self.assertEqual(env, calendar_env())
+            self.assertEqual(level, 'info')
             self.assertEqual(os.environ['CALDAV_PASSWORD'], 'stale-secret')
 
     def test_missing_unknown_malformed_and_wrong_types_fail_closed(self):
@@ -280,9 +281,13 @@ class PackagingTests(TestCase):
         self.assertIs(config['host_network'], False)
         self.assertEqual(config['ports'], {'8765/tcp': None})
         self.assertEqual(config['boot'], 'manual')
-        for field in ('image', 'ingress', 'privileged', 'full_access', 'map'):
+        self.assertIs(config['ingress'], True)
+        self.assertEqual(config['ingress_port'], 8765)
+        self.assertIs(config['panel_admin'], True)
+        self.assertIn('caldav_logs/*', config['backup_exclude'])
+        for field in ('image', 'privileged', 'full_access', 'map'):
             self.assertNotIn(field, config)
-        self.assertEqual(set(config['options']), set(options()))
+        self.assertEqual(set(config['options']), set(options()) | {'log_level'})
         dockerfile = (ROOT/'Dockerfile').read_text()
         self.assertIn('python:3.14-slim-bookworm', dockerfile)
         self.assertNotIn('--platform=linux/amd64', dockerfile)
@@ -306,17 +311,20 @@ class PackagingTests(TestCase):
 
     def test_startup_refuses_before_binding_and_redacts_errors(self):
         for failing in ('load_settings', 'require_internal_network', 'build_app'):
-            with patch('run.load_settings', return_value=(TOKEN, calendar_env())) as settings, \
+            with patch('run.load_settings', return_value=(TOKEN, calendar_env(), 'info')) as settings, \
                  patch('run.require_internal_network', return_value=HOST) as network, \
                  patch('run.build_app', return_value=(Mock(), Mock())) as app, \
-                 patch('run.uvicorn.run') as serve, patch('sys.stderr', new_callable=io.StringIO) as stderr:
+                 patch('run.uvicorn.run') as serve, patch('run.AddonLogs') as log_factory, \
+                 patch('sys.stderr', new_callable=io.StringIO) as stderr:
                 {'load_settings': settings, 'require_internal_network': network,
                  'build_app': app}[failing].side_effect = ValueError('private-marker')
                 self.assertEqual(run.main(), 1)
                 stage = {'load_settings': 'options', 'require_internal_network': 'network',
                          'build_app': 'application'}[failing]
-                self.assertIn(f'[{stage}]', stderr.getvalue())
-                self.assertNotIn('private-marker', stderr.getvalue())
+                output = str(log_factory.return_value.emit.call_args_list)
+                self.assertIn(f'[{stage}]', output)
+                self.assertNotIn('private-marker', output)
+                self.assertEqual(stderr.getvalue(), '')
                 serve.assert_not_called()
 
     def test_startup_explains_empty_token_and_published_port(self):
@@ -337,21 +345,24 @@ class PackagingTests(TestCase):
                      patch.dict(os.environ, {'SUPERVISOR_TOKEN': 'synthetic-supervisor'}, clear=True), \
                      patch('security.http.client.HTTPConnection') as connection, \
                      patch('run.uvicorn.run') as serve, \
+                     patch('run.AddonLogs') as log_factory, \
                      patch('sys.stderr', new_callable=io.StringIO) as stderr:
                     connection.return_value.getresponse.return_value = response
                     self.assertEqual(run.main(), 1)
-                    self.assertIn(f'[{failed_check}]', stderr.getvalue())
-                    self.assertIn(expected, stderr.getvalue())
-                    self.assertNotIn('private-marker', stderr.getvalue())
+                    output = str(log_factory.return_value.emit.call_args_list)
+                    self.assertIn(f'[{failed_check}]', output)
+                    self.assertIn(expected, output)
+                    self.assertNotIn('private-marker', output)
+                    self.assertEqual(stderr.getvalue(), '')
                     serve.assert_not_called()
 
     def test_startup_runs_one_worker_without_proxy_or_access_logs(self):
         application = Mock()
         with patch.dict(os.environ, {}, clear=True), \
-             patch('run.load_settings', return_value=(TOKEN, calendar_env())), \
+             patch('run.load_settings', return_value=(TOKEN, calendar_env(), 'info')), \
              patch('run.require_internal_network', return_value=HOST), \
              patch('run.build_app', return_value=(application, Mock())), \
-             patch('run.uvicorn.run') as serve:
+             patch('run.uvicorn.run') as serve, patch('run.AddonLogs') as log_factory:
             self.assertEqual(run.main(), 0)
             self.assertEqual(os.environ['CALDAV_PASSWORD'], calendar_env()['CALDAV_PASSWORD'])
             self.assertIs(serve.call_args.args[0], application)
@@ -360,3 +371,6 @@ class PackagingTests(TestCase):
             self.assertFalse(kwargs['access_log'])
             self.assertEqual(kwargs['workers'], 1)
             self.assertEqual(kwargs['port'], 8765)
+            self.assertIsNone(kwargs['log_config'])
+            self.assertIsNone(kwargs['log_level'])
+            log_factory.return_value.close.assert_called_once()
