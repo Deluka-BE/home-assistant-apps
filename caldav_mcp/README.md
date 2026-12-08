@@ -1,8 +1,18 @@
-# iCloud CalDAV MCP — ARM64 test add-on
+# CalDav MCP
 
-Standalone Home Assistant OS test packaging for the existing iCloud CalDAV
-provider. This add-on does not import or configure the old Gateway, Auth0,
-Hevy, Funnel or MCPHub. No published image or release is provided.
+Standalone Home Assistant OS add-on for the existing iCloud CalDAV provider,
+available for ARM64 (`aarch64`). HAOS builds the image locally from this
+directory. This add-on does not import or configure the old Gateway, Auth0,
+Hevy, Funnel or MCPHub.
+
+Version `0.1.0-alpha.2` names the add-on and MCP server **CalDav MCP** and retains
+the tested calendar behavior and startup diagnostics. The preceding alpha was
+tested on the user's RPi4 through its MCPHub: calendar and event reads, event
+creation, updates and deletion succeeded, including verification that temporary
+test events were removed. The rename has been checked with the offline suite;
+publishing it does not install or update a running add-on. See
+[OVERDRACHT.md](OVERDRACHT.md) for the test record and [CHANGELOG.md](CHANGELOG.md)
+for version changes.
 
 The seven tool names, argument/output schemas and annotations come directly from
 `hevy_mcp/providers/calendar/tools.py` at upstream commit
@@ -34,8 +44,9 @@ replace all inherited CalDAV settings. Empty/incomplete options refuse startup.
 The endpoint is `http://<add-on-hostname>:8765/mcp` on the Supervisor bridge
 network, using `Authorization: Bearer <mcp_token>`. The hostname is the internal
 hostname returned by Supervisor for this add-on; it is not a host/LAN address.
-MCPHub would use that internal URL and header after separate installation and
-configuration authorization. No MCPHub changes are included here.
+Configure MCPHub to use that internal URL and header from the same HAOS bridge.
+Do not use the add-on's bridge hostname from another HAOS host. No MCPHub
+configuration changes are included in the add-on.
 
 Transport is stateless MCP Streamable HTTP with JSON responses. Initialize,
 notifications, tool discovery and calls use POST; GET SSE and DELETE sessions
@@ -74,7 +85,8 @@ For a separately authorized ARM64 build environment, the build context is
 `caldav_mcp/` and the target platform is `linux/arm64`. A build requires the base
 image and matching wheels to be available. Neither the image nor ARM64 wheels
 were fetched or built in this task. There is no claim of an offline-complete
-image build, native ARM64 execution or HAOS installation validation.
+image build performed by the local offline suite. RPi4 build/start and the
+successful live calendar checks are recorded separately in `OVERDRACHT.md`.
 
 ## Offline verification
 
@@ -88,4 +100,5 @@ timeout 30 /home/philip/ai-machine/caldav-test-venv/bin/python -X faulthandler -
 The standard-library unittest runner blocks socket connections, DNS resolution
 and datagram sends while using the original mocked CalDAV fixtures, mocked
 Supervisor responses and an in-process ASGI client. It opens no HTTP listener.
-See `VALIDATION.md` for results and remaining ARM64/HAOS checks.
+See `VALIDATION.md` for the initial local checks and `OVERDRACHT.md` for the
+current live validation and remaining work.

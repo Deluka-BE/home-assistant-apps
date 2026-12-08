@@ -8,6 +8,7 @@ Available apps:
 - [Calories Club Node-RED Bridge](calories-club-bridge/DOCS.md) for aarch64 and amd64.
 - [MCP Funnel](mcp_funnel/README.md) for amd64 and aarch64.
 - [Persoonlijke MCP HAOS](personal_mcp_gateway/DOCS.md) for amd64 and aarch64.
+- [CalDav MCP](caldav_mcp/README.md) for aarch64, with seven iCloud calendar tools over internal MCP HTTP.
 
 Apps will migrate from older repositories one at a time. Existing installed apps remain with their current repositories until each migration is explicitly completed. Creating this catalog does not remove or migrate any installed app.
 

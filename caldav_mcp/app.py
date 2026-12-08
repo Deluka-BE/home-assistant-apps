@@ -10,7 +10,7 @@ from security import BearerBoundary, PORT
 def build_app(token, hostname):
     if Settings.from_env(os.environ) is None:
         raise ValueError('CalDAV settings are required.')
-    mcp = MCPServer('iCloud CalDAV', version='0.1.0-alpha.1')
+    mcp = MCPServer('CalDav MCP', version='0.1.0-alpha.2')
     register(mcp)
     app = mcp.streamable_http_app(
         stateless_http=True, json_response=True, max_request_body_size=65536,

@@ -1,5 +1,11 @@
 # Task task-c29056d1-9 — local validation
 
+> Historical record of the initial local validation. For the current status,
+> completed RPi4 live read/write checks on 8 December 2026, working access route and
+> remaining work, read [OVERDRACHT.md](OVERDRACHT.md). The remaining-check and
+> review-status statements below describe the initial validation milestone,
+> not the current project status.
+
 Repository: isolated local clone of `Deluka-BE/home-assistant-apps` at
 `/home/philip/ai-machine/caldav-task-c29056d1-9`.
 Branch: `caldav-standalone-task-c29056d1-9`.
