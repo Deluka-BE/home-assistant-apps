@@ -21,6 +21,28 @@ Geen browser-Origin, queryparameters of extra Authorization-headers; bodylimiet 
 De uitgaande Hevy-call gebruikt apart de officiële `api-key` header over HTTPS naar
 `https://api.hevyapp.com` met de bestaande 20s timeout. Er worden geen nieuwe API-routes toegevoegd.
 
+## Installatie via de GitHub HA-repository (RPi5)
+
+Na merge/publicatie: voeg `https://github.com/Deluka-BE/home-assistant-apps` toe via
+Home Assistant > Instellingen > Add-ons > Add-onwinkel > Repositories, vernieuw de
+winkel en selecteer **Hevy MCP 0.1.0-alpha.1**. Supervisor ontdekt `hevy_mcp/config.yaml`
+in de catalogus; deze bronbuild gebruikt Dockerfile + requirements.lock, zonder image-tag.
+Geen lokale add-onmap nodig. Deze voorbereiding installeert niets op RPi5.
+
+[Supervisor-ID/DNS-regels](https://contributors.home-assistant.io/apps/how-apps-work/#names-and-ids):
+een repository-add-on krijgt `<repo_prefix>_hevy_mcp`; voor interne DNS worden
+underscores streepjes. Voor de bovenstaande URL is de SHA-1-prefix `d0d7fc8a`, dus
+verwachte slug `d0d7fc8a_hevy_mcp` en URL **`http://d0d7fc8a-hevy-mcp:8765/mcp`**.
+Controleer altijd de actuele volledige slug/prefix in de HA UI (add-onpagina-URL)
+en de door Supervisor bevestigde hostname; een andere repository-URL/branch kan een
+andere prefix geven. `local_hevy_mcp` / `http://local-hevy-mcp:8765/mcp` hoort alleen
+bij de bestaande RPi4 lokale proefinstallatie en is niet de RPi5 repository-hostname.
+
+Vul opties privé in, laat de hostpoort leeg en start via de HA UI. Verwacht in het
+centrale log `HEVY_MCP stage=http code=ready`. Een MCPHub-connector op dezelfde HAOS-host
+gebruikt de geverifieerde interne URL en **`Authorization: Bearer <eigen mcp_token>`**;
+dit token is niet de Hevy API-key. Er wordt hier geen connector of grant gewijzigd.
+
 ## Tools en contracten
 
 Alle input/output JSON-schema’s, beschrijvingen en annotations staan volledig in
@@ -70,7 +92,8 @@ UI-toegang. Logs staan uitsluitend privé in `/data/hevy_logs/logs.sqlite3`: map
 database 0600, retentie 10 dagen en maximaal 20000 records; viewer maximaal 500.
 Geen credentials, argumenten, resultaten, headers of payloads in de diagnostiek.
 Logniveau kan in de viewer tijdelijk worden veranderd; een herstart gebruikt de optie.
-Logs vallen buiten backups. Wissen via de viewer wist alleen deze logdatabase.
+`backup_exclude: [hevy_logs]` is geconfigureerd; de uitsluiting uit een native HAOS-backup
+is nog niet operationeel bewezen. Wissen via de viewer wist alleen deze logdatabase.
 
 Bootstrapfouten verschijnen ook bij defecte SQLite/dependencies/config/netwerk/binding
 op centrale HA stderr als vaste `HEVY_MCP stage=<stage> code=failed`.
@@ -109,3 +132,22 @@ Er is lokaal geen image gebouwd en niets gedownload/geïnstalleerd. De bestaande
 bewijst lokale tests, geen offline ARM-build: de aangetroffen wheelhouse heeft andere
 pins/x86_64 wheels. Dockerfile pip-install vereist een later goedgekeurde build met
 beschikbare ARM-wheels/baseimage of netwerktoegang. Geen offline buildgarantie.
+
+## Actuele acceptatie en grenzen
+
+Bronkandidaat 276d99e (runtime gelijk aan 867230c, alleen cosmetische logtekst aangepast):
+124 offline Python-tests groen, inclusief 83 upstream regressietests, 19-toolparity,
+alle 7 HTTP mock-writes en 8 startupdiagnostiektests; Node-log-UI en Carbon-bronreview PASS.
+Deze bewijsvoering wordt hergebruikt; voor de publicatiedocumentatie geen testsuite herhaald.
+
+De RPi4 lokale bronbuild/install is geslaagd: `local_hevy_mcp`, versie 0.1.0-alpha.1,
+state started, centrale ready-marker bevestigd. Verse remote MCPHub-discovery geeft
+19/19 Hevy-tools met identieke namen na Hub-prefix, input/output-schema’s en annotations.
+Alle 12 READ-tools zijn live aangeroepen: 10 PASS, 2 NOT_APPLICABLE wegens ontbrekende/
+ambigue standaardtitels (named lookup en sync-preview), 0 FAILED en 0 SKIPPED.
+Begrensde paginering bleef waar aangegeven partial; geen volledige-periodeclaims.
+Alle 7 WRITE-tools zijn uitsluitend mock-bewezen, nooit live aangeroepen.
+
+RPi5 is statisch aarch64-compatibel maar niet fysiek getest. De succesvolle RPi4-build
+bewijst geen offline reproduceerbare ARM-build en geen native HAOS-backupuitsluiting.
+Deze branch/PR blijft ter onafhankelijke review vóór merge; er wordt geen Pi5-deploy uitgevoerd.

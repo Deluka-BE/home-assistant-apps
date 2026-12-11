@@ -22,19 +22,24 @@ velden beschrijven de bedoelde verbinding en zijn geen ongeverifieerde importcon
 | --- | --- |
 | Naam | Hevy MCP |
 | Transport | Streamable HTTP, stateless JSON |
-| URL | http://<door Supervisor bevestigde add-on-hostname>:8765/mcp |
-| Authorization | Bearer <privé ingevulde mcp_token> |
+| Repository-URL (verwacht) | http://d0d7fc8a-hevy-mcp:8765/mcp |
+| Authorization | Bearer <eigen mcp_token>, niet de Hevy API-key |
 | Scope | 19 Hevy-tools; geen andere providers |
 | Hostpoort | Geen |
 
-Gebruik geen verzonnen hash/hostname of Hevy API-key als connector Bearer-token.
+Controleer de actuele repositoryprefix in de HA UI: verwacht `d0d7fc8a_hevy_mcp`,
+DNS `d0d7fc8a-hevy-mcp` (onderbouwing in README.md). Gebruik de feitelijk bevestigde
+hostname. `local-hevy-mcp` hoort alleen bij de RPi4 lokale proefmap.
 De bestaande RPi4-test connector en alle andere connectors blijven ongewijzigd.
 De 7 schrijfbare tools blijven als zodanig gemarkeerd; hun previews/revisionchecks
 zijn onderdeel van het contract en mogen niet door connector retries worden omzeild.
 
-## Nog niet geaccepteerd door deze lokale fase
+## Hergebruikte acceptatie en open grenzen
 
-Onafhankelijke Carbon-review, reproduceerbare aarch64 imagebuild en HAOS/RPi4 runtime
-zijn nog uit te voeren. Geen offline ARM-buildbewijs: lokale venv is x86_64, wheelhouse
-is ontoereikend. Geen live Hevy read/write-validatie, deploy/restart of publieke release.
-Wijzigingen aan MCPHub en live writes vallen buiten deze fase.
+- 124 offline Python-tests (83 upstream, 19-toolparity, 7 HTTP mock-writes, 8 startupdiagnostiek), Node en Carbon-bronreview PASS; voor deze docwijziging alleen git diff --check, geen suite herhaald.
+- RPi4 lokale bronbuild/install geslaagd; `local_hevy_mcp` versie 0.1.0-alpha.1, started en centrale `HEVY_MCP stage=http code=ready` bevestigd.
+- Verse remote 19/19 Hevy-contractmatch; alle 12 READ-tools live: 10 PASS, 2 NOT_APPLICABLE (ontbrekende/ambigue standaardtitels), 0 FAILED, 0 SKIPPED. Begrensde scans blijven partial waar aangegeven.
+- Alle 7 writes uitsluitend mock-bewezen, nooit live aangeroepen.
+- RPi5 statisch aarch64-compatibel, niet fysiek getest; geen RPi5-deploy in deze fase.
+- Offline reproduceerbare ARM-build en native HAOS-back-upuitsluiting zijn onbewezen. `backup_exclude: [hevy_logs]` is alleen configuratief vastgesteld.
+- Deze GitHub-PR moet vóór merge onafhankelijk worden beoordeeld. Geen merge, Pi-mutatie of MCPHub-configwijziging in de publicatievoorbereiding.

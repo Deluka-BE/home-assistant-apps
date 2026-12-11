@@ -1,7 +1,8 @@
 # Overdracht — Hevy MCP alpha.1
 
-Dit pakket is voorbereid voor onafhankelijke Carbon-review; er is geen Pi-installatie,
-publish, merge of MCPHub-configwijziging uitgevoerd.
+De bronkandidaat is door Carbon gereviewd en op RPi4 read-only geaccepteerd.
+Deze GitHub-publicatievoorbereiding vereist nog onafhankelijke PR-review vóór merge;
+geen RPi5-installatie of MCPHub-configwijziging maakt deel uit van deze fase.
 
 ## Herkomst en review
 
@@ -24,14 +25,31 @@ Manifest vermeldt branch/commit/base/toolcontracthash en SHA256 plus omvang voor
 Controleer `sha256sum -c SHA256SUMS` en vergelijk tar-leden met manifest vóór latere installatie.
 Het pakket bevat uitsluitend de gecommitteerde hevy_mcp-map, geen .git, credentials of caches.
 
-## Latere RPi4-proef (afzonderlijk autoriseren)
+## Bevestigde RPi4-proef en bewijs
 
-Eerst onafhankelijke review en buildtoegang/ARM-dependencies afhandelen. De laatst toegestane
-read-only `lex-ha-lab info hevy_mcp` eindigde met `Expected a locally built add-on`;
-installatiestatus is dus niet vastgesteld. De bestaande rpi4-test connector biedt alleen
-CalDav-tools. Maak geen nieuwe SSH/security/grants. Geen Pi5 of productie wijzigen.
+De lokale RPi4-bronbuild/install is geslaagd: slug `local_hevy_mcp`, versie 0.1.0-alpha.1,
+state started en `HEVY_MCP stage=http code=ready`. Verse MCPHub-discovery: alle 19 Hevy-
+contracten gelijk. Alle 12 live READ-tools aangeroepen: 10 PASS, 2 NOT_APPLICABLE door
+ontbrekende/ambigue standaardtitels, 0 FAILED, 0 SKIPPED. Geen accountinhoud in bewijs.
+De 7 schrijftools blijven uitsluitend mock-bewezen. Eerder 124 offline Python-tests,
+Node-log-UI en Carbon-bronreview PASS; ongewijzigde suite niet herhaald voor deze docs.
 
-De beheerroute blijft het bestaande lex-ha-lab, met add-onmap hevy_mcp. Deploy/start,
-artifacttransport en live Hevy reads/writes vereisen hun eigen expliciete scope.
-Bewaar bij een latere update bestaande opties en data. Lees of kopieer geen keys naar chat/logs.
-MCPHub-voorstel staat in RELEASE_ACCEPTANCE.md; geen bestaande connector aangepast.
+## Normale repository-installatie op RPi5
+
+Gebruik na afzonderlijke merge/publicatie de HA-add-onwinkelrepository
+`https://github.com/Deluka-BE/home-assistant-apps`, niet een lokale map.
+De repository bevat `repository.yaml`; HA ontdekt de add-on via `hevy_mcp/config.yaml`.
+Naam Hevy MCP, slug hevy_mcp, versie 0.1.0-alpha.1 en uitsluitend aarch64 blijven gelijk;
+Supervisor bouwt uit Dockerfile/gepinde requirements.lock zonder `image`-tag.
+
+Verwachte volledige slug `d0d7fc8a_hevy_mcp`, interne URL
+`http://d0d7fc8a-hevy-mcp:8765/mcp`. Verifieer de actuele prefix in de HA UI en de echte
+Supervisor-hostname; zie de onderbouwde ID/DNS-regels in README.md.
+`http://local-hevy-mcp:8765/mcp` geldt alleen voor de bestaande RPi4 lokale map.
+Hostpoort leeg laten. Authorization is `Bearer <eigen mcp_token>`, niet de Hevy API-key;
+keys uitsluitend privé via de configuratie-interface invullen. Geen nieuwe grants/routes nodig.
+
+RPi5 is alleen statisch aarch64-compatibel, niet fysiek getest. Geen offline ARM-
+reproduceerbaarheidsbewijs; native HAOS-back-upuitsluiting is onbewezen ondanks
+`backup_exclude: [hevy_logs]`. Behoud bij een latere geautoriseerde installatie/update
+bestaande opties en data. Geen Pi-mutaties, merge of publicatie naar main in deze fase.
