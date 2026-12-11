@@ -1,0 +1,41 @@
+name: Health MCP
+version: "0.1.0-alpha.1"
+slug: health_mcp
+description: Read-only Apple Health running data from LoopData for internal MCPHub
+arch: [aarch64]
+startup: application
+boot: manual
+init: false
+host_network: false
+hassio_api: true
+hassio_role: default
+ingress: true
+ingress_port: 8765
+panel_title: Health MCP logs
+panel_icon: mdi:heart-pulse
+panel_admin: true
+backup_exclude: [health_logs]
+ports:
+  8765/tcp: null
+ports_description:
+  8765/tcp: Internal HTTP MCP; leave the host port empty
+options:
+  mcp_token: ""
+  loopdata_host: ""
+  loopdata_port: 3306
+  loopdata_username: ""
+  loopdata_password: ""
+  loopdata_timeout: 10
+  loopdata_tls_mode: verify
+  loopdata_ca_file: ""
+  log_level: info
+schema:
+  mcp_token: password
+  loopdata_host: str
+  loopdata_port: int(1,65535)
+  loopdata_username: str
+  loopdata_password: password
+  loopdata_timeout: int(1,30)
+  loopdata_tls_mode: list(verify|off)
+  loopdata_ca_file: str
+  log_level: list(debug|info|warn|error)

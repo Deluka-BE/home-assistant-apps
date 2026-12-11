@@ -1,0 +1,1129 @@
+{
+  "id": "synthetic-workout-1",
+  "name": "Buiten Rennen",
+  "start": "2026-10-19 05:00:04 +0200",
+  "end": "2026-10-19 05:41:46 +0200",
+  "duration": 2501.95,
+  "isIndoor": false,
+  "location": "Buiten",
+  "distance": {
+    "qty": 5.44,
+    "units": "km"
+  },
+  "speed": {
+    "qty": 7.827,
+    "units": "km/hr"
+  },
+  "avgHeartRate": {
+    "qty": 132,
+    "units": "count/min"
+  },
+  "maxHeartRate": {
+    "qty": 141,
+    "units": "count/min"
+  },
+  "heartRate": {
+    "min": {
+      "qty": 82,
+      "units": "count/min"
+    },
+    "avg": {
+      "qty": 132,
+      "units": "count/min"
+    },
+    "max": {
+      "qty": 141,
+      "units": "count/min"
+    }
+  },
+  "stepCadence": {
+    "qty": 159.7,
+    "units": "count/min"
+  },
+  "elevationUp": {
+    "qty": 9.35,
+    "units": "m"
+  },
+  "activeEnergyBurned": {
+    "qty": 1722.09,
+    "units": "kJ"
+  },
+  "totalEnergy": {
+    "qty": 2073.62,
+    "units": "kJ"
+  },
+  "effortScore": {
+    "qty": 4,
+    "units": "appleEffortScore"
+  },
+  "intensity": {
+    "qty": 7.79,
+    "units": "kcal/hr·kg"
+  },
+  "heartRateData": [
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    }
+  ],
+  "heartRateRecovery": [
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    },
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "Avg": 106,
+      "Min": 82,
+      "Max": 120,
+      "units": "count/min"
+    }
+  ],
+  "events": [
+    {
+      "arbitrary": "untrusted-event"
+    }
+  ],
+  "metadata": "metadata-secret",
+  "walkingAndRunningDistance": [
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "qty": 0.1,
+      "units": "km",
+      "source": "private-source"
+    }
+  ],
+  "stepCount": [
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "qty": 150,
+      "units": "count",
+      "source": "private-source"
+    }
+  ],
+  "activeEnergy": [
+    {
+      "date": "2026-10-19 05:00:00 +0200",
+      "qty": 38.5,
+      "units": "kJ",
+      "source": "private-source"
+    }
+  ],
+  "splits": [
+    {
+      "targetDistance": {
+        "qty": 1,
+        "units": "km"
+      },
+      "boundaryOrigin": "distanceInterpolation",
+      "distanceType": "walkingRunning",
+      "items": [
+        {
+          "index": 1,
+          "isPartial": false,
+          "start": "2026-10-19 05:00:04 +0200",
+          "end": "2026-10-19 05:07:28 +0200",
+          "activeDuration": 444.07,
+          "elapsedDuration": 444.07,
+          "boundaryOrigin": "distanceInterpolation",
+          "boundaryKind": "interval",
+          "metrics": {
+            "paceKilometre": {
+              "qty": 444.07,
+              "units": "s/km",
+              "origin": "activeTimeCalculation"
+            },
+            "speed": {
+              "qty": 2.25,
+              "units": "m/s",
+              "origin": "activeTimeCalculation"
+            },
+            "distance": {
+              "qty": 1000,
+              "units": "m",
+              "origin": "sampleOverlapEstimate",
+              "coveredDuration": 442.09
+            },
+            "heartRateAverage": {
+              "qty": 127.46,
+              "units": "bpm",
+              "origin": "sampleSummary",
+              "sampleCount": 89
+            },
+            "heartRateMinimum": {
+              "qty": 82,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "heartRateMaximum": {
+              "qty": 135,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "activeEnergy": {
+              "qty": 76.89,
+              "units": "kcal",
+              "origin": "sampleOverlapEstimate"
+            }
+          }
+        },
+        {
+          "index": 2,
+          "isPartial": false,
+          "start": "2026-10-19 05:00:04 +0200",
+          "end": "2026-10-19 05:07:28 +0200",
+          "activeDuration": 444.07,
+          "elapsedDuration": 444.07,
+          "boundaryOrigin": "distanceInterpolation",
+          "boundaryKind": "interval",
+          "metrics": {
+            "paceKilometre": {
+              "qty": 444.07,
+              "units": "s/km",
+              "origin": "activeTimeCalculation"
+            },
+            "speed": {
+              "qty": 2.25,
+              "units": "m/s",
+              "origin": "activeTimeCalculation"
+            },
+            "distance": {
+              "qty": 1000,
+              "units": "m",
+              "origin": "sampleOverlapEstimate",
+              "coveredDuration": 442.09
+            },
+            "heartRateAverage": {
+              "qty": 127.46,
+              "units": "bpm",
+              "origin": "sampleSummary",
+              "sampleCount": 89
+            },
+            "heartRateMinimum": {
+              "qty": 82,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "heartRateMaximum": {
+              "qty": 135,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "activeEnergy": {
+              "qty": 76.89,
+              "units": "kcal",
+              "origin": "sampleOverlapEstimate"
+            }
+          }
+        },
+        {
+          "index": 3,
+          "isPartial": false,
+          "start": "2026-10-19 05:00:04 +0200",
+          "end": "2026-10-19 05:07:28 +0200",
+          "activeDuration": 444.07,
+          "elapsedDuration": 444.07,
+          "boundaryOrigin": "distanceInterpolation",
+          "boundaryKind": "interval",
+          "metrics": {
+            "paceKilometre": {
+              "qty": 444.07,
+              "units": "s/km",
+              "origin": "activeTimeCalculation"
+            },
+            "speed": {
+              "qty": 2.25,
+              "units": "m/s",
+              "origin": "activeTimeCalculation"
+            },
+            "distance": {
+              "qty": 1000,
+              "units": "m",
+              "origin": "sampleOverlapEstimate",
+              "coveredDuration": 442.09
+            },
+            "heartRateAverage": {
+              "qty": 127.46,
+              "units": "bpm",
+              "origin": "sampleSummary",
+              "sampleCount": 89
+            },
+            "heartRateMinimum": {
+              "qty": 82,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "heartRateMaximum": {
+              "qty": 135,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "activeEnergy": {
+              "qty": 76.89,
+              "units": "kcal",
+              "origin": "sampleOverlapEstimate"
+            }
+          }
+        },
+        {
+          "index": 4,
+          "isPartial": false,
+          "start": "2026-10-19 05:00:04 +0200",
+          "end": "2026-10-19 05:07:28 +0200",
+          "activeDuration": 444.07,
+          "elapsedDuration": 444.07,
+          "boundaryOrigin": "distanceInterpolation",
+          "boundaryKind": "interval",
+          "metrics": {
+            "paceKilometre": {
+              "qty": 444.07,
+              "units": "s/km",
+              "origin": "activeTimeCalculation"
+            },
+            "speed": {
+              "qty": 2.25,
+              "units": "m/s",
+              "origin": "activeTimeCalculation"
+            },
+            "distance": {
+              "qty": 1000,
+              "units": "m",
+              "origin": "sampleOverlapEstimate",
+              "coveredDuration": 442.09
+            },
+            "heartRateAverage": {
+              "qty": 127.46,
+              "units": "bpm",
+              "origin": "sampleSummary",
+              "sampleCount": 89
+            },
+            "heartRateMinimum": {
+              "qty": 82,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "heartRateMaximum": {
+              "qty": 135,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "activeEnergy": {
+              "qty": 76.89,
+              "units": "kcal",
+              "origin": "sampleOverlapEstimate"
+            }
+          }
+        },
+        {
+          "index": 5,
+          "isPartial": false,
+          "start": "2026-10-19 05:00:04 +0200",
+          "end": "2026-10-19 05:07:28 +0200",
+          "activeDuration": 444.07,
+          "elapsedDuration": 444.07,
+          "boundaryOrigin": "distanceInterpolation",
+          "boundaryKind": "interval",
+          "metrics": {
+            "paceKilometre": {
+              "qty": 444.07,
+              "units": "s/km",
+              "origin": "activeTimeCalculation"
+            },
+            "speed": {
+              "qty": 2.25,
+              "units": "m/s",
+              "origin": "activeTimeCalculation"
+            },
+            "distance": {
+              "qty": 1000,
+              "units": "m",
+              "origin": "sampleOverlapEstimate",
+              "coveredDuration": 442.09
+            },
+            "heartRateAverage": {
+              "qty": 127.46,
+              "units": "bpm",
+              "origin": "sampleSummary",
+              "sampleCount": 89
+            },
+            "heartRateMinimum": {
+              "qty": 82,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "heartRateMaximum": {
+              "qty": 135,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "activeEnergy": {
+              "qty": 76.89,
+              "units": "kcal",
+              "origin": "sampleOverlapEstimate"
+            }
+          }
+        },
+        {
+          "index": 6,
+          "isPartial": false,
+          "start": "2026-10-19 05:00:04 +0200",
+          "end": "2026-10-19 05:07:28 +0200",
+          "activeDuration": 444.07,
+          "elapsedDuration": 444.07,
+          "boundaryOrigin": "distanceInterpolation",
+          "boundaryKind": "interval",
+          "metrics": {
+            "paceKilometre": {
+              "qty": 444.07,
+              "units": "s/km",
+              "origin": "activeTimeCalculation"
+            },
+            "speed": {
+              "qty": 2.25,
+              "units": "m/s",
+              "origin": "activeTimeCalculation"
+            },
+            "distance": {
+              "qty": 1000,
+              "units": "m",
+              "origin": "sampleOverlapEstimate",
+              "coveredDuration": 442.09
+            },
+            "heartRateAverage": {
+              "qty": 127.46,
+              "units": "bpm",
+              "origin": "sampleSummary",
+              "sampleCount": 89
+            },
+            "heartRateMinimum": {
+              "qty": 82,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "heartRateMaximum": {
+              "qty": 135,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "activeEnergy": {
+              "qty": 76.89,
+              "units": "kcal",
+              "origin": "sampleOverlapEstimate"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "targetDistance": {
+        "qty": 1,
+        "units": "mi"
+      },
+      "boundaryOrigin": "distanceInterpolation",
+      "distanceType": "walkingRunning",
+      "items": [
+        {
+          "index": 1,
+          "isPartial": false,
+          "start": "2026-10-19 05:00:04 +0200",
+          "end": "2026-10-19 05:07:28 +0200",
+          "activeDuration": 444.07,
+          "elapsedDuration": 444.07,
+          "boundaryOrigin": "distanceInterpolation",
+          "boundaryKind": "interval",
+          "metrics": {
+            "paceKilometre": {
+              "qty": 444.07,
+              "units": "s/km",
+              "origin": "activeTimeCalculation"
+            },
+            "speed": {
+              "qty": 2.25,
+              "units": "m/s",
+              "origin": "activeTimeCalculation"
+            },
+            "distance": {
+              "qty": 1000,
+              "units": "m",
+              "origin": "sampleOverlapEstimate",
+              "coveredDuration": 442.09
+            },
+            "heartRateAverage": {
+              "qty": 127.46,
+              "units": "bpm",
+              "origin": "sampleSummary",
+              "sampleCount": 89
+            },
+            "heartRateMinimum": {
+              "qty": 82,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "heartRateMaximum": {
+              "qty": 135,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "activeEnergy": {
+              "qty": 76.89,
+              "units": "kcal",
+              "origin": "sampleOverlapEstimate"
+            }
+          }
+        },
+        {
+          "index": 2,
+          "isPartial": false,
+          "start": "2026-10-19 05:00:04 +0200",
+          "end": "2026-10-19 05:07:28 +0200",
+          "activeDuration": 444.07,
+          "elapsedDuration": 444.07,
+          "boundaryOrigin": "distanceInterpolation",
+          "boundaryKind": "interval",
+          "metrics": {
+            "paceKilometre": {
+              "qty": 444.07,
+              "units": "s/km",
+              "origin": "activeTimeCalculation"
+            },
+            "speed": {
+              "qty": 2.25,
+              "units": "m/s",
+              "origin": "activeTimeCalculation"
+            },
+            "distance": {
+              "qty": 1000,
+              "units": "m",
+              "origin": "sampleOverlapEstimate",
+              "coveredDuration": 442.09
+            },
+            "heartRateAverage": {
+              "qty": 127.46,
+              "units": "bpm",
+              "origin": "sampleSummary",
+              "sampleCount": 89
+            },
+            "heartRateMinimum": {
+              "qty": 82,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "heartRateMaximum": {
+              "qty": 135,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "activeEnergy": {
+              "qty": 76.89,
+              "units": "kcal",
+              "origin": "sampleOverlapEstimate"
+            }
+          }
+        },
+        {
+          "index": 3,
+          "isPartial": false,
+          "start": "2026-10-19 05:00:04 +0200",
+          "end": "2026-10-19 05:07:28 +0200",
+          "activeDuration": 444.07,
+          "elapsedDuration": 444.07,
+          "boundaryOrigin": "distanceInterpolation",
+          "boundaryKind": "interval",
+          "metrics": {
+            "paceKilometre": {
+              "qty": 444.07,
+              "units": "s/km",
+              "origin": "activeTimeCalculation"
+            },
+            "speed": {
+              "qty": 2.25,
+              "units": "m/s",
+              "origin": "activeTimeCalculation"
+            },
+            "distance": {
+              "qty": 1000,
+              "units": "m",
+              "origin": "sampleOverlapEstimate",
+              "coveredDuration": 442.09
+            },
+            "heartRateAverage": {
+              "qty": 127.46,
+              "units": "bpm",
+              "origin": "sampleSummary",
+              "sampleCount": 89
+            },
+            "heartRateMinimum": {
+              "qty": 82,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "heartRateMaximum": {
+              "qty": 135,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "activeEnergy": {
+              "qty": 76.89,
+              "units": "kcal",
+              "origin": "sampleOverlapEstimate"
+            }
+          }
+        },
+        {
+          "index": 4,
+          "isPartial": false,
+          "start": "2026-10-19 05:00:04 +0200",
+          "end": "2026-10-19 05:07:28 +0200",
+          "activeDuration": 444.07,
+          "elapsedDuration": 444.07,
+          "boundaryOrigin": "distanceInterpolation",
+          "boundaryKind": "interval",
+          "metrics": {
+            "paceKilometre": {
+              "qty": 444.07,
+              "units": "s/km",
+              "origin": "activeTimeCalculation"
+            },
+            "speed": {
+              "qty": 2.25,
+              "units": "m/s",
+              "origin": "activeTimeCalculation"
+            },
+            "distance": {
+              "qty": 1000,
+              "units": "m",
+              "origin": "sampleOverlapEstimate",
+              "coveredDuration": 442.09
+            },
+            "heartRateAverage": {
+              "qty": 127.46,
+              "units": "bpm",
+              "origin": "sampleSummary",
+              "sampleCount": 89
+            },
+            "heartRateMinimum": {
+              "qty": 82,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "heartRateMaximum": {
+              "qty": 135,
+              "units": "bpm",
+              "origin": "sampleSummary"
+            },
+            "activeEnergy": {
+              "qty": 76.89,
+              "units": "kcal",
+              "origin": "sampleOverlapEstimate"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "index": 1,
+      "isPartial": false,
+      "start": "2026-10-19 05:00:04 +0200",
+      "end": "2026-10-19 05:07:28 +0200",
+      "activeDuration": 444.07,
+      "elapsedDuration": 444.07,
+      "boundaryOrigin": "distanceInterpolation",
+      "boundaryKind": "interval",
+      "metrics": {
+        "paceKilometre": {
+          "qty": 444.07,
+          "units": "s/km",
+          "origin": "activeTimeCalculation"
+        },
+        "speed": {
+          "qty": 2.25,
+          "units": "m/s",
+          "origin": "activeTimeCalculation"
+        },
+        "distance": {
+          "qty": 1000,
+          "units": "m",
+          "origin": "sampleOverlapEstimate",
+          "coveredDuration": 442.09
+        },
+        "heartRateAverage": {
+          "qty": 127.46,
+          "units": "bpm",
+          "origin": "sampleSummary",
+          "sampleCount": 89
+        },
+        "heartRateMinimum": {
+          "qty": 82,
+          "units": "bpm",
+          "origin": "sampleSummary"
+        },
+        "heartRateMaximum": {
+          "qty": 135,
+          "units": "bpm",
+          "origin": "sampleSummary"
+        },
+        "activeEnergy": {
+          "qty": 76.89,
+          "units": "kcal",
+          "origin": "sampleOverlapEstimate"
+        }
+      }
+    }
+  ]
+}

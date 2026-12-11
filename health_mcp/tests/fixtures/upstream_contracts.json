@@ -1,0 +1,70 @@
+[
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: Apple Health runs within Brussels local dates [start_date,end_date). Limit 1\u2013100; continue cursor with identical dates. No raw workout JSON.",
+    "inputSchema": {
+      "properties": {
+        "cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor"
+        },
+        "end_date": {
+          "title": "End Date",
+          "type": "string"
+        },
+        "limit": {
+          "default": 20,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "start_date": {
+          "title": "Start Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ],
+      "title": "loopdata_list_running_sessionsArguments",
+      "type": "object"
+    },
+    "name": "loopdata_list_running_sessions"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: exact workout ID. Bounded summary, km splits, minute HR/recovery and steps/distance/energy series. Explicit units/origins; inspect coverage omitted counts. No personal metadata or raw JSON.",
+    "inputSchema": {
+      "properties": {
+        "workout_id": {
+          "title": "Workout Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workout_id"
+      ],
+      "title": "loopdata_get_running_sessionArguments",
+      "type": "object"
+    },
+    "name": "loopdata_get_running_session"
+  }
+]
