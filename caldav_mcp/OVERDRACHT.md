@@ -2,6 +2,63 @@
 
 Bijgewerkt op 8 december 2026. Project: `home-assistant-apps`.
 
+## Aanvulling 11 december 2026 — backendcontrole en lokale schemafix
+
+De lokale releasekandidaat heet nu `0.1.0-alpha.4`; app, add-onconfiguratie en
+changelog gebruiken dezelfde versie. Zie [RELEASE_ACCEPTANCE.md](RELEASE_ACCEPTANCE.md)
+voor bron, doel, native acceptatie, risico's en afzonderlijk goed te keuren
+uitrol/terugval. De bestaande alpha.3-installatie blijft de live basis.
+
+De gebruiker meldt dat de logpagina op 10 december goed oogde. De huidige
+live-controle bevestigt via de bestaande read-only `lex-ha-lab info`/`logs`-route
+dat alpha.3 op de RPi4 gestart is. Deze controles slaagden buiten de sandbox;
+de eerdere SSH-blokkade hing samen met de eigendomsrepresentatie van bestanden
+in de user namespace. Er zijn geen SSH-rechten, verbindingen of grants gewijzigd.
+De private logdatabase, persistentie na een Pi-herstart en daadwerkelijke
+uitsluiting uit native HAOS-back-ups zijn hiermee nog niet bewezen.
+
+Een live afsprakenlijst gaf een uitvoerschemafout op `events[3].start/end`.
+Lokaal is de onderliggende contractfout gereproduceerd: floating tijden behouden
+terecht hun lokale kloktijd zonder offset, terwijl het gepubliceerde schema
+alleen RFC3339-tijdstippen of datums toeliet. `models.py` bevat nu een lokale,
+reviewbare schema-aanvulling voor offsetvrije datetimes. Python-validatie en
+serialisatie blijven behouden; er wordt geen UTC of offset toegekend.
+
+De nieuwe regressietest controleert met expliciete strikte date-time-validatie
+de werkelijke SDK-schema's van alle vier tools die afspraken teruggeven. De test
+faalde voor de fix en slaagt erna voor floating tijden, UTC-tijden en hele dagen.
+Alle **214 netwerkgeblokkeerde offline tests** en de **Node-log-UI-test** slagen;
+`git diff --check` slaagt. De schemafix is opgenomen in de lokale alpha.4-release;
+het pakketmanifest identificeert de exacte commit. Onafhankelijke review vond
+geen blokkerende bevindingen. De kandidaat is niet gepubliceerd of naar de Pi
+uitgerold. De onderstaande tekst bewaart de eerdere overdracht van
+8 december; de toenmalige melding dat alpha.3 nog niet geïnstalleerd was is
+door deze aanvulling achterhaald.
+
+## Eigen logging in ontwikkeling
+
+De veilige publicatiebasis staat op GitHub `main` op commit `4805bbb` als
+`CalDav MCP 0.1.0-alpha.2`. De nieuwe logfunctie staat op branch
+`caldav-own-logging`, versie `0.1.0-alpha.3`.
+
+Op verzoek van de gebruiker krijgt de add-on eigen opslag en een logpagina via
+HAOS-ingress, met DEBUG/INFO/WARN/ERROR, tijdstempels met UTC-offset, maximaal
+tien dagen en 20.000 regels, en een bevestigde wisactie. Nieuwe app-logregels
+worden niet naar de centrale HAOS-journal doorgestuurd; de logmap is uitgesloten
+van nieuwe add-onback-ups. Oude HAOS-historiek wordt niet in de pagina overgenomen.
+
+De zeven MCP-toolcontracten zijn ongewijzigd. De offline-suite bevat nu 211
+geslaagde tests, inclusief exacte toolcontractvergelijking, ingress/CSRF,
+retentie, blijvend leegmaken en het blijven werken van kalendercalls bij een
+runtime-logstoring. Node heeft ook de JavaScript-syntaxis en een offline
+DOM/fetch-test voor late antwoorden na leegmaken, veilige tekstweergave en
+live niveauwijziging gecontroleerd. De nieuwe
+logpagina en gewijzigde HAOS-ingressconfiguratie zijn nog niet op de RPi4
+geïnstalleerd of native getest. De live kalendercontroles hieronder beschrijven
+de eerder bewezen kalenderfuncties.
+
+## Bewezen kalenderwerking
+
 De standalone CalDAV MCP werkt op de RPi4. Alle zeven tools zijn beschikbaar
 via de RPi4-hub. De kalenderlijst, afsprakenlijst en het ophalen van één afspraak
 zijn daadwerkelijk uitgevoerd vanuit een lokale Codex-sessie en geslaagd.

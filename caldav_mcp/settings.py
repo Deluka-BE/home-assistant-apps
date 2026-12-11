@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from hevy_mcp.providers.calendar.config import CalendarError, Settings
+from addon_logs import LEVELS
 
 CALENDAR_ENV = {"caldav_url": "CALDAV_URL", "caldav_username": "CALDAV_USERNAME",
                 "caldav_password": "CALDAV_PASSWORD", "caldav_timeout": "CALDAV_TIMEOUT"}
@@ -19,7 +20,9 @@ def load_settings(path=Path('/data/options.json')):
     except ValueError:
         raise SettingsError('/data/options.json is not valid UTF-8 JSON.') from None
 
-    if not isinstance(options, dict) or set(options) != {'mcp_token', *CALENDAR_ENV}:
+    required = {'mcp_token', *CALENDAR_ENV}
+    if (not isinstance(options, dict) or not required <= set(options)
+            or set(options) - required - {'log_level'}):
         raise SettingsError('Add-on options have missing or unexpected fields.')
     token = options['mcp_token']
     if (not isinstance(token, str) or not 32 <= len(token) <= 512
@@ -28,6 +31,9 @@ def load_settings(path=Path('/data/options.json')):
     timeout = options['caldav_timeout']
     if type(timeout) is not int or not 1 <= timeout <= 60:
         raise SettingsError('caldav_timeout must be an integer from 1 to 60 seconds.')
+    level = options.get('log_level', 'info')
+    if not isinstance(level, str) or level not in LEVELS:
+        raise SettingsError('log_level must be debug, info, warn or error.')
     env = {variable: str(timeout) if option == 'caldav_timeout' else options[option]
            for option, variable in CALENDAR_ENV.items()}
     for key in ('caldav_url', 'caldav_username', 'caldav_password'):
@@ -48,4 +54,4 @@ def load_settings(path=Path('/data/options.json')):
                 'caldav_password is not in the Apple app-specific format (four groups of four lowercase letters).',
         }
         raise SettingsError(messages.get(str(error), 'Invalid CalDAV options.')) from None
-    return token, env
+    return token, env, level

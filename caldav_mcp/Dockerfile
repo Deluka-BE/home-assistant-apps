@@ -4,6 +4,6 @@ WORKDIR /opt/caldav
 COPY requirements.lock ./requirements.lock
 RUN pip install --no-cache-dir --only-binary=:all: -r requirements.lock
 COPY hevy_mcp ./hevy_mcp
-COPY app.py settings.py security.py run.py ./
+COPY app.py settings.py security.py run.py addon_logs.py log_ui.py logs.html ./
 EXPOSE 8765
 ENTRYPOINT ["python", "/opt/caldav/run.py"]

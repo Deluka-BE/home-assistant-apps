@@ -1,5 +1,5 @@
 name: CalDav MCP
-version: "0.1.0-alpha.2"
+version: "0.1.0-alpha.4"
 slug: caldav_mcp
 description: Standalone iCloud calendar tools for MCPHub on the internal HAOS network
 url: https://github.com/Deluka-BE/home-assistant-apps/tree/main/caldav_mcp
@@ -8,6 +8,14 @@ arch:
 startup: application
 boot: manual
 init: false
+ingress: true
+ingress_port: 8765
+panel_title: CalDav MCP logs
+panel_icon: mdi:text-box-search-outline
+panel_admin: true
+backup_exclude:
+  - caldav_logs
+  - caldav_logs/*
 host_network: false
 hassio_api: true
 hassio_role: default
@@ -21,9 +29,11 @@ options:
   caldav_username: ""
   caldav_password: ""
   caldav_timeout: 20
+  log_level: info
 schema:
   mcp_token: password
   caldav_url: str
   caldav_username: str
   caldav_password: password
   caldav_timeout: int(1,60)
+  log_level: list(debug|info|warn|error)
