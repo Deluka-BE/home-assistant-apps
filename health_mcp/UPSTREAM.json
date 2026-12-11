@@ -1,0 +1,50 @@
+{
+  "repository": "Deluka-BE/personal-mcp-gateway",
+  "commit": "184aeb5fc9ba54ba018eb37c2f4e2944a7aef3bf",
+  "files": [
+    {
+      "path": "health_mcp/providers/loopdata/provider.py",
+      "upstream_path": "hevy_mcp/providers/loopdata/provider.py",
+      "sha": "0fa028ad620097d92eb78de2b83bce89a529dc63",
+      "size": 15310
+    },
+    {
+      "path": "health_mcp/providers/loopdata/tools.py",
+      "upstream_path": "hevy_mcp/providers/loopdata/tools.py",
+      "sha": "578ebd17dcf36075e8b5c9827afa4d994880dc0e",
+      "size": 1566
+    },
+    {
+      "path": "tests/test_loopdata.py",
+      "upstream_path": "tests/test_loopdata.py",
+      "sha": "1faf420e83eed8386935edafb07e5b9d3878633f",
+      "size": 18056
+    },
+    {
+      "path": "tests/fixtures/loopdata_synthetic.json",
+      "upstream_path": "tests/fixtures/loopdata_synthetic.json",
+      "sha": "ddfd33e48faf472d409d676ff8d54ba426aa4dcb",
+      "size": 27199
+    }
+  ],
+  "adaptations": {
+    "tests/test_loopdata.py": {
+      "sha": "a8460b6aa32850b7c9aa74359efe097b7cd3cade",
+      "reason": "Update package import/patch namespace to health_mcp; replace Gateway-only packaging test with standalone authoritative-options test. Provider regressions retained."
+    }
+  },
+  "scaffold": {
+    "repository": "Deluka-BE/home-assistant-apps",
+    "commit": "b92467ad2a5a418da5afd86ac27221ed0516aaf0",
+    "source_directory": "hevy_mcp",
+    "scope": "Standalone transport/security/private logs/bootstrap only, no Hevy providers or regressions"
+  },
+  "contract_baseline": {
+    "path": "tests/fixtures/upstream_contracts.json",
+    "sha256": "fa087dede81b9a94ba73e934f3e0fd40e7aad47354cb89b90f8df3761cdcac17",
+    "count": 2,
+    "generator": "tests/upstream_contract.py",
+    "source": "Unmodified upstream LoopData tools.py and provider.py, synthetic settings only; no queries or live credentials."
+  },
+  "upstream_regression_methods": 17
+}
