@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.4
+
+- Describe offset-free floating datetimes in event output schemas so strict MCP
+  clients can accept these events without assigning them a timezone.
+- Preserve event values, calendar operations and the seven existing tool names
+  and argument contracts; add strict output schema regression coverage for all
+  four tools that return events.
+
 ## 0.1.0-alpha.3
 
 - Add a private ingress log page with DEBUG, INFO, WARN and ERROR levels,

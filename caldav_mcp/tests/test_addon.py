@@ -167,6 +167,8 @@ class TransportTests(TestCase):
         init = rpc(self.client, 'initialize', {'protocolVersion': '2025-11-25',
                    'capabilities': {}, 'clientInfo': {'name': 'mock-mcphub', 'version': '1'}})
         self.assertEqual(init.status_code, 200)
+        version = yaml.safe_load((ROOT/'config.yaml').read_text())['version']
+        self.assertEqual(init.json()['result']['serverInfo']['version'], version)
         response = rpc(self.client, 'tools/list')
         reference = MCPServer('reference')
         tools.register(reference)

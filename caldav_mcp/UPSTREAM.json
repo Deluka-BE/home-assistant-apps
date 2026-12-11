@@ -251,6 +251,10 @@
     "tests/test_calendar_create.py": {
       "adapted_blob_sha": "e52568cf9d89263d66425093372bd20272746550",
       "reason": "Replaced only the Gateway/Auth0 setup in the secured create/read/no-unauthorized-write integration test with the standalone Bearer app; original assertions retained."
+    },
+    "hevy_mcp/providers/calendar/models.py": {
+      "adapted_blob_sha": "3aeba993f24f234f6cb84f82c452e38f850fd74d",
+      "reason": "Extend the advertised start/end JSON schema to accept offset-free floating local datetimes alongside RFC3339 timestamps and dates. Preserve Python datetime/date validation and serialization; no timezone conversion."
     }
   }
 }

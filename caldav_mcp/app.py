@@ -12,7 +12,7 @@ from log_ui import LogUI
 def build_app(token, hostname, logs=None):
     if Settings.from_env(os.environ) is None:
         raise ValueError('CalDAV settings are required.')
-    mcp = MCPServer('CalDav MCP', version='0.1.0-alpha.3')
+    mcp = MCPServer('CalDav MCP', version='0.1.0-alpha.4')
     register(mcp)
     if logs is not None:
         observe_tools(mcp, logs)

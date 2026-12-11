@@ -5,8 +5,10 @@ available for ARM64 (`aarch64`). HAOS builds the image locally from this
 directory. This add-on does not import or configure the old Gateway, Auth0,
 Hevy, Funnel or MCPHub.
 
-Version `0.1.0-alpha.3` adds a private log page and keeps the existing seven
-calendar tool contracts. Version `0.1.0-alpha.2` named the add-on and MCP server
+The local `0.1.0-alpha.4` candidate extends the event output schemas to describe
+offset-free floating datetimes correctly; event values and timezone semantics
+are preserved. Version `0.1.0-alpha.3` adds a private log page.
+Version `0.1.0-alpha.2` named the add-on and MCP server
 **CalDav MCP**. The first alpha was
 tested on the user's RPi4 through its MCPHub: calendar and event reads, event
 creation, updates and deletion succeeded, including verification that temporary
@@ -15,7 +17,7 @@ publishing it does not install or update a running add-on. See
 [OVERDRACHT.md](OVERDRACHT.md) for the test record and [CHANGELOG.md](CHANGELOG.md)
 for version changes.
 
-The seven tool names, argument/output schemas and annotations come directly from
+The seven tool names, argument schemas and annotations come from
 `hevy_mcp/providers/calendar/tools.py` at upstream commit
 `184aeb5fc9ba54ba018eb37c2f4e2944a7aef3bf`:
 
@@ -27,8 +29,11 @@ The seven tool names, argument/output schemas and annotations come directly from
 - `calendar_update_event`
 - `calendar_delete_event`
 
-Provider files are unchanged. `UPSTREAM.json` records upstream Git blob hashes
-and the two explicitly adapted test files. All other calendar tests are copied
+`CalendarEvent.start/end` output schemas add a bounded local datetime pattern
+alongside the existing RFC3339 timestamp and date formats. This corrects strict
+MCP client validation of floating events without assigning an offset. Other
+provider behavior is unchanged. `UPSTREAM.json` records upstream Git blob hashes
+and explicitly adapted model/test files. Original remaining calendar tests are copied
 unchanged. Four checks for the old Gateway bootstrap, its 26-tool set and Auth0
 are replaced by standalone options/auth/HTTP checks. The secured create/read
 test now uses the standalone app, retaining the unauthorized-no-write check.
@@ -138,9 +143,14 @@ timeout 30 /home/philip/ai-machine/caldav-test-venv/bin/python -X faulthandler -
 The standard-library unittest runner blocks socket connections, DNS resolution
 and datagram sends while using the original mocked CalDAV fixtures, mocked
 Supervisor responses and an in-process ASGI client. It opens no HTTP listener.
-It also checks log retention/clearing, ingress access, CSRF, unchanged tool
-contracts and calendar calls during log failures. If Node is available, run
+It also checks log retention/clearing, ingress access, CSRF, matching tool
+contracts with and without logging, strict event output schema validation and
+calendar calls during log failures. If Node is available, run
 `node tests/log_ui_runtime.cjs` from this directory for the offline UI race and
 text-rendering checks; Node is not a runtime dependency of the add-on.
 See `VALIDATION.md` for the initial local checks and `OVERDRACHT.md` for the
 current live validation and remaining work.
+
+See [RELEASE_ACCEPTANCE.md](RELEASE_ACCEPTANCE.md) for the bounded rollout
+proposal, native acceptance checks and rollback requirements. A local candidate
+does not update the existing RPi4 installation.

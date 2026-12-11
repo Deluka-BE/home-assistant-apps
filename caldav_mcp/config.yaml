@@ -1,5 +1,5 @@
 name: CalDav MCP
-version: "0.1.0-alpha.3"
+version: "0.1.0-alpha.4"
 slug: caldav_mcp
 description: Standalone iCloud calendar tools for MCPHub on the internal HAOS network
 url: https://github.com/Deluka-BE/home-assistant-apps/tree/main/caldav_mcp

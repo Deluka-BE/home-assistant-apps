@@ -2,6 +2,39 @@
 
 Bijgewerkt op 8 december 2026. Project: `home-assistant-apps`.
 
+## Aanvulling 11 december 2026 — backendcontrole en lokale schemafix
+
+De lokale releasekandidaat heet nu `0.1.0-alpha.4`; app, add-onconfiguratie en
+changelog gebruiken dezelfde versie. Zie [RELEASE_ACCEPTANCE.md](RELEASE_ACCEPTANCE.md)
+voor bron, doel, native acceptatie, risico's en afzonderlijk goed te keuren
+uitrol/terugval. De bestaande alpha.3-installatie blijft de live basis.
+
+De gebruiker meldt dat de logpagina op 10 december goed oogde. De huidige
+live-controle bevestigt via de bestaande read-only `lex-ha-lab info`/`logs`-route
+dat alpha.3 op de RPi4 gestart is. Deze controles slaagden buiten de sandbox;
+de eerdere SSH-blokkade hing samen met de eigendomsrepresentatie van bestanden
+in de user namespace. Er zijn geen SSH-rechten, verbindingen of grants gewijzigd.
+De private logdatabase, persistentie na een Pi-herstart en daadwerkelijke
+uitsluiting uit native HAOS-back-ups zijn hiermee nog niet bewezen.
+
+Een live afsprakenlijst gaf een uitvoerschemafout op `events[3].start/end`.
+Lokaal is de onderliggende contractfout gereproduceerd: floating tijden behouden
+terecht hun lokale kloktijd zonder offset, terwijl het gepubliceerde schema
+alleen RFC3339-tijdstippen of datums toeliet. `models.py` bevat nu een lokale,
+reviewbare schema-aanvulling voor offsetvrije datetimes. Python-validatie en
+serialisatie blijven behouden; er wordt geen UTC of offset toegekend.
+
+De nieuwe regressietest controleert met expliciete strikte date-time-validatie
+de werkelijke SDK-schema's van alle vier tools die afspraken teruggeven. De test
+faalde voor de fix en slaagt erna voor floating tijden, UTC-tijden en hele dagen.
+Alle **214 netwerkgeblokkeerde offline tests** en de **Node-log-UI-test** slagen;
+`git diff --check` slaagt. De schemafix is opgenomen in de lokale alpha.4-release;
+het pakketmanifest identificeert de exacte commit. Onafhankelijke review vond
+geen blokkerende bevindingen. De kandidaat is niet gepubliceerd of naar de Pi
+uitgerold. De onderstaande tekst bewaart de eerdere overdracht van
+8 december; de toenmalige melding dat alpha.3 nog niet geïnstalleerd was is
+door deze aanvulling achterhaald.
+
 ## Eigen logging in ontwikkeling
 
 De veilige publicatiebasis staat op GitHub `main` op commit `4805bbb` als
