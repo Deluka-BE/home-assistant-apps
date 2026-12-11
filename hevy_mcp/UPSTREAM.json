@@ -1,0 +1,175 @@
+{
+  "repository": "Deluka-BE/personal-mcp-gateway",
+  "commit": "184aeb5fc9ba54ba018eb37c2f4e2944a7aef3bf",
+  "files": [
+    {
+      "path": "hevy_mcp/__init__.py",
+      "sha": "2eb5f231eb59a3b3ae6d7bd63a90efef71f8181b",
+      "size": 45
+    },
+    {
+      "path": "hevy_mcp/client.py",
+      "sha": "cb16a717c81ae7570544d8162293f3c3b06c7adf",
+      "size": 10251
+    },
+    {
+      "path": "hevy_mcp/models.py",
+      "sha": "4d99b753aff6553c31c229b3158c00be66371253",
+      "size": 3041
+    },
+    {
+      "path": "hevy_mcp/errors.py",
+      "sha": "8f1991e6a6a613c8109a35e6a11a418acb9e5245",
+      "size": 193
+    },
+    {
+      "path": "hevy_mcp/sync.py",
+      "sha": "a7ab62caf4d2c045dda25c3750124d7d1898fefd",
+      "size": 9570
+    },
+    {
+      "path": "hevy_mcp/providers/__init__.py",
+      "sha": "7ea5566049fefddf2cc8dc83b6b4384a1e01e5a7",
+      "size": 86
+    },
+    {
+      "path": "hevy_mcp/providers/hevy/history.py",
+      "sha": "f0008647e25017a2af95a5e3b98347fe5dc96246",
+      "size": 3251
+    },
+    {
+      "path": "hevy_mcp/providers/hevy/extensions.py",
+      "sha": "29bc7ef4f339f042f66e47fa4187f3d9f8316161",
+      "size": 17799
+    },
+    {
+      "path": "hevy_mcp/providers/hevy/workout_create.py",
+      "sha": "e8c599af0ea5dda5b268e684ba145c516cbd4679",
+      "size": 3981
+    },
+    {
+      "path": "hevy_mcp/providers/hevy/history_models.py",
+      "sha": "70c759f2490cc0ba69dbd008d1626320a68f2bed",
+      "size": 1886
+    },
+    {
+      "path": "hevy_mcp/providers/hevy/__init__.py",
+      "sha": "0428c95f1e8f5662fdfa8f4526f4cafe21f07851",
+      "size": 35
+    },
+    {
+      "path": "tests/__init__.py",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0
+    },
+    {
+      "path": "tests/test_sync.py",
+      "sha": "21334c434c3a41fea14de9c0c59949ed36c41dd5",
+      "size": 14054
+    },
+    {
+      "path": "tests/test_named_routines.py",
+      "sha": "42006b20b3e7cab3107db67b489eb9b9c8ea0728",
+      "size": 5952
+    },
+    {
+      "path": "tests/test_history.py",
+      "sha": "41e4b54ea46b6c42f8d0aeb9f1bc18c6ddc770cb",
+      "size": 6727
+    },
+    {
+      "path": "tests/test_create_workout.py",
+      "sha": "8329e2b137ec8748ebbd0ad8e2514277eaf68349",
+      "size": 10040
+    },
+    {
+      "path": "tests/test_extensions.py",
+      "sha": "ee5cd7e37587cd7762ee4a1c10ff9c1cea1ecccd",
+      "size": 22700
+    },
+    {
+      "path": "tests/test_tool_registration.py",
+      "sha": "05eaddf4c0af88cbe7ae7a152289e5140616d3f4",
+      "size": 4657
+    },
+    {
+      "path": "tests/fixtures/routines.json",
+      "sha": "a1059fea006a1ca516aa46645240c88c2112ed01",
+      "size": 2540
+    },
+    {
+      "path": "tests/fixtures/existing_tool_schema_hashes.json",
+      "sha": "0cfdcf5e0e4a3ec5240168c727c058c172533e51",
+      "size": 1139
+    },
+    {
+      "path": "hevy_mcp/server.py",
+      "sha": "6e1c5bb3012e158c6eafc8ec1bbbfbca7e100ea4",
+      "size": 15970
+    }
+  ],
+  "adaptations": {
+    "hevy_mcp/server.py": {
+      "sha": "c873f977539d3965118cb99b91d66bd17aff1f08",
+      "reason": "Replace AppleMusicMCPServer with MCPServer; remove multi-provider CLI bootstrap; add register(). All 19 handler ASTs and annotations unchanged."
+    },
+    "tests/test_named_routines.py": {
+      "sha": "099c12e946311d4fb115ea1bd4bb7990fc37c3bd",
+      "reason": "Replace Gateway/Auth0-only transport setup with standalone Bearer app; retain all regression methods and provider assertions."
+    },
+    "tests/test_create_workout.py": {
+      "sha": "3264958952063675112e3f17e2370e08325c0742",
+      "reason": "Replace Gateway/Auth0-only transport setup with standalone Bearer app; retain all regression methods and provider assertions."
+    },
+    "tests/test_tool_registration.py": {
+      "sha": "944997d74d581e5521cd3839cd9e93439598e5c0",
+      "reason": "Replace Gateway/Auth0-only transport setup with standalone Bearer app; retain all regression methods and provider assertions."
+    },
+    "tests/test_extensions.py": {
+      "sha": "493e61d70d153d7ea1a1b2f2ef3257a72033e2af",
+      "reason": "Replace Gateway/Auth0-only HTTP bootstrap with standalone Bearer app and network-blocked stdio child; retain all regression methods/provider assertions."
+    }
+  },
+  "contract_baseline": {
+    "path": "tests/fixtures/upstream_contracts.json",
+    "sha256": "2be7f5a991020ddf910e55a35aaddba68e234e3a5d864a03946b920c2b12ee2d",
+    "count": 19,
+    "generator": "tests/upstream_contract.py",
+    "source": "Unmodified upstream server.py loaded with existing MCP 2.2.0; base list_tools bypasses optional external discovery; no Hevy calls."
+  },
+  "handler_ast_sha256": {
+    "hevy_list_routines": "079e8eb444549cbc7287f4b65847f3cdb16d69a3ad02b67ad14370f1e3575036",
+    "hevy_get_routine": "5768873ac396be6f7d468acd426fb15c83e71ca7c3ad50e18d6dadaafc977107",
+    "hevy_get_named_routines": "66a1c5d1bfc90ad4d71da2fd6bb5661bbb839acdd631e0e55ab0eb2910d0d704",
+    "hevy_preview_full_sync": "a265dec4631d17067001b946825d75bc0d33ded5543a0eb3de03145b163630a7",
+    "hevy_apply_full_sync": "6eb628dfe8b40252e50673c139837c8de582751d7b77c603d7c3af6dad476e7f",
+    "hevy_update_routine": "f124c0075073a0f52f5d78784ba88c5042d50f3343c889469db4ad04792c5369",
+    "hevy_list_workouts": "cd5676f64c8682eae68b255b642b5ef6243bc549188cb2f384308374b1d41768",
+    "hevy_get_workouts_by_date": "f860c9da9649e9206989f3555236028778b6358079155589a2df5f41cca5fc4e",
+    "hevy_get_workout": "2473fc3e299695897c20f1706225f57cc2eae00adf86e0e2d26de07808873bfd",
+    "hevy_get_exercise_history": "d1b54521a27cee2688c5f6e1181e5dd67b7c556b82037903f29d59c3b24e04f1",
+    "hevy_create_workout": "032cb06a324124575df7840e36aca22a219a86f6c022371280f4ef9d0c10bdca",
+    "hevy_search_exercises": "037aa686570814489335f367235a05fa0c2208a5c510457d6c62eb60d8c9a2d6",
+    "hevy_get_exercise_template": "3fb4d633bb20f9e38af37aa393040b914c7b8e50d5b81e4a4e2e750fb2942d7a",
+    "hevy_create_routine": "90590f63a80331d1962c6392ba50df5a75aa4ba4ae8e20477f5b53b3b77dceca",
+    "hevy_update_workout": "c159770fdc77e5b289428a516900f463c30307171d5c2da32ca735a371f2c3e0",
+    "hevy_get_personal_records": "cc9863c0ea9510a98b0446f4b200098a67a30438bf1e6d991bd8bf76cd0a8108",
+    "hevy_get_exercise_stats": "5726d640f74961290b89b825d1673e2d92935af4a932cbd44cd7e58d98ead9b2",
+    "hevy_clone_routine": "3fd4526e25818e084ce0334c5489d336da590b0e59cd78cfdf2dae1e79511622",
+    "hevy_create_routine_from_workout": "dafe2b6d1f33a2b2ef463ae1f54916f41c6ec23a6f176dc60b1c309172f341c0"
+  },
+  "scaffold": {
+    "repository": "Deluka-BE/home-assistant-apps",
+    "commit": "92174c55175ee1c70ddf75405de5c8426974184c",
+    "source": "caldav_mcp/",
+    "files": [
+      "security.py",
+      "addon_logs.py",
+      "log_ui.py",
+      "logs.html",
+      "tests/test_addon_logs.py",
+      "tests/log_ui_runtime.cjs"
+    ],
+    "adaptations": "Hevy identity/paths/CSRF header/tool allowlist, private directory mode; bootstrap replaced with safe central stage codes."
+  }
+}

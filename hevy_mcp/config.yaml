@@ -1,0 +1,29 @@
+name: Hevy MCP
+version: "0.1.0-alpha.1"
+slug: hevy_mcp
+description: Standalone Hevy tools for MCPHub on the internal HAOS network
+arch: [aarch64]
+startup: application
+boot: manual
+init: false
+host_network: false
+hassio_api: true
+hassio_role: default
+ingress: true
+ingress_port: 8765
+panel_title: Hevy MCP logs
+panel_icon: mdi:weight-lifter
+panel_admin: true
+backup_exclude: [hevy_logs]
+ports:
+  8765/tcp: null
+ports_description:
+  8765/tcp: Internal HTTP MCP; leave the host port empty
+options:
+  mcp_token: ""
+  hevy_api_key: ""
+  log_level: info
+schema:
+  mcp_token: password
+  hevy_api_key: password
+  log_level: list(debug|info|warn|error)

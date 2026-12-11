@@ -1,0 +1,5416 @@
+[
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: list all Hevy routines, including IDs and titles; handles pagination.",
+    "inputSchema": {
+      "properties": {},
+      "title": "hevy_list_routinesArguments",
+      "type": "object"
+    },
+    "name": "hevy_list_routines",
+    "outputSchema": {
+      "$defs": {
+        "RoutineSummary": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title"
+          ],
+          "title": "RoutineSummary",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "routines": {
+          "items": {
+            "$ref": "#/$defs/RoutineSummary"
+          },
+          "title": "Routines",
+          "type": "array"
+        }
+      },
+      "required": [
+        "routines"
+      ],
+      "title": "RoutineList",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: retrieve one routine by Hevy ID, including exercises, sets, targets, and available settings.",
+    "inputSchema": {
+      "properties": {
+        "routine_id": {
+          "title": "Routine Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "routine_id"
+      ],
+      "title": "hevy_get_routineArguments",
+      "type": "object"
+    },
+    "name": "hevy_get_routine",
+    "outputSchema": {
+      "$defs": {
+        "ReadExercise": {
+          "additionalProperties": true,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rest_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rest Seconds"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/ReadSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Title"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "ReadExercise",
+          "type": "object"
+        },
+        "ReadRoutine": {
+          "additionalProperties": true,
+          "properties": {
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/ReadExercise"
+              },
+              "title": "Exercises",
+              "type": "array"
+            },
+            "folder_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Folder Id"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Notes"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "exercises"
+          ],
+          "title": "ReadRoutine",
+          "type": "object"
+        },
+        "ReadSet": {
+          "additionalProperties": true,
+          "properties": {
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rep_range": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RepRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "ReadSet",
+          "type": "object"
+        },
+        "RepRange": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "title": "End",
+              "type": "integer"
+            },
+            "start": {
+              "title": "Start",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "title": "RepRange",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "revision_token": {
+          "title": "Revision Token",
+          "type": "string"
+        },
+        "routine": {
+          "$ref": "#/$defs/ReadRoutine"
+        }
+      },
+      "required": [
+        "routine",
+        "revision_token"
+      ],
+      "title": "RoutineDetail",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: retrieve three explicitly selected routines. First call hevy_list_routines and supply their current exact titles, including emoji and internal spaces; titles can be anything. The parameter names identify output roles, not required routine titles. Matching ignores case and surrounding whitespace only. Missing or ambiguous titles fail; no fuzzy matching or writes.",
+    "inputSchema": {
+      "properties": {
+        "full_workout_name": {
+          "title": "Full Workout Name",
+          "type": "string"
+        },
+        "routine_a_name": {
+          "title": "Routine A Name",
+          "type": "string"
+        },
+        "routine_b_name": {
+          "title": "Routine B Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "routine_a_name",
+        "routine_b_name",
+        "full_workout_name"
+      ],
+      "title": "hevy_get_named_routinesArguments",
+      "type": "object"
+    },
+    "name": "hevy_get_named_routines",
+    "outputSchema": {
+      "$defs": {
+        "ReadExercise": {
+          "additionalProperties": true,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rest_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rest Seconds"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/ReadSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Title"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "ReadExercise",
+          "type": "object"
+        },
+        "ReadRoutine": {
+          "additionalProperties": true,
+          "properties": {
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/ReadExercise"
+              },
+              "title": "Exercises",
+              "type": "array"
+            },
+            "folder_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Folder Id"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Notes"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "exercises"
+          ],
+          "title": "ReadRoutine",
+          "type": "object"
+        },
+        "ReadSet": {
+          "additionalProperties": true,
+          "properties": {
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rep_range": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RepRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "ReadSet",
+          "type": "object"
+        },
+        "RepRange": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "title": "End",
+              "type": "integer"
+            },
+            "start": {
+              "title": "Start",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "title": "RepRange",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "full_workout": {
+          "$ref": "#/$defs/ReadRoutine"
+        },
+        "routine_a": {
+          "$ref": "#/$defs/ReadRoutine"
+        },
+        "routine_b": {
+          "$ref": "#/$defs/ReadRoutine"
+        }
+      },
+      "required": [
+        "routine_a",
+        "routine_b",
+        "full_workout"
+      ],
+      "title": "NamedRoutines",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: show exact weight, reps, and rep range changes; never writes to Hevy.",
+    "inputSchema": {
+      "properties": {
+        "full_workout_name": {
+          "default": "Full Workout",
+          "title": "Full Workout Name",
+          "type": "string"
+        },
+        "routine_a_name": {
+          "default": "Routine A",
+          "title": "Routine A Name",
+          "type": "string"
+        },
+        "routine_b_name": {
+          "default": "Routine B",
+          "title": "Routine B Name",
+          "type": "string"
+        }
+      },
+      "title": "hevy_preview_full_syncArguments",
+      "type": "object"
+    },
+    "name": "hevy_preview_full_sync",
+    "outputSchema": {
+      "$defs": {
+        "PreservedExercise": {
+          "additionalProperties": false,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "reason": {
+              "title": "Reason",
+              "type": "string"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "reason"
+          ],
+          "title": "PreservedExercise",
+          "type": "object"
+        },
+        "RepRange": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "title": "End",
+              "type": "integer"
+            },
+            "start": {
+              "title": "Start",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "title": "RepRange",
+          "type": "object"
+        },
+        "SyncChange": {
+          "additionalProperties": false,
+          "properties": {
+            "exercise": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exercise"
+            },
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "new": {
+              "items": {
+                "$ref": "#/$defs/TargetSet"
+              },
+              "title": "New",
+              "type": "array"
+            },
+            "old": {
+              "items": {
+                "$ref": "#/$defs/TargetSet"
+              },
+              "title": "Old",
+              "type": "array"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "exercise",
+            "source",
+            "old",
+            "new"
+          ],
+          "title": "SyncChange",
+          "type": "object"
+        },
+        "SyncConflict": {
+          "additionalProperties": false,
+          "properties": {
+            "exercise": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exercise"
+            },
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reason"
+            },
+            "routine_a": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/$defs/TargetSet"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Routine A"
+            },
+            "routine_b": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/$defs/TargetSet"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Routine B"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "exercise"
+          ],
+          "title": "SyncConflict",
+          "type": "object"
+        },
+        "TargetSet": {
+          "additionalProperties": false,
+          "properties": {
+            "rep_range": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RepRange"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reps"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "weight_kg",
+            "reps",
+            "rep_range"
+          ],
+          "title": "TargetSet",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "blockers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blockers",
+          "type": "array"
+        },
+        "can_apply": {
+          "title": "Can Apply",
+          "type": "boolean"
+        },
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/SyncChange"
+          },
+          "title": "Changes",
+          "type": "array"
+        },
+        "conflicts": {
+          "items": {
+            "$ref": "#/$defs/SyncConflict"
+          },
+          "title": "Conflicts",
+          "type": "array"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "preserved_full_only": {
+          "items": {
+            "$ref": "#/$defs/PreservedExercise"
+          },
+          "title": "Preserved Full Only",
+          "type": "array"
+        },
+        "preview_token": {
+          "title": "Preview Token",
+          "type": "string"
+        },
+        "source_only_exercise_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Only Exercise Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "destination_id",
+        "preview_token",
+        "changes",
+        "conflicts",
+        "blockers",
+        "source_only_exercise_ids",
+        "preserved_full_only",
+        "can_apply"
+      ],
+      "title": "SyncPreview",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "WRITES TO HEVY: apply a fresh preview to Full Workout only. Requires its preview_token; A and B are never updated.",
+    "inputSchema": {
+      "properties": {
+        "full_workout_name": {
+          "default": "Full Workout",
+          "title": "Full Workout Name",
+          "type": "string"
+        },
+        "preview_token": {
+          "title": "Preview Token",
+          "type": "string"
+        },
+        "routine_a_name": {
+          "default": "Routine A",
+          "title": "Routine A Name",
+          "type": "string"
+        },
+        "routine_b_name": {
+          "default": "Routine B",
+          "title": "Routine B Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "preview_token"
+      ],
+      "title": "hevy_apply_full_syncArguments",
+      "type": "object"
+    },
+    "name": "hevy_apply_full_sync",
+    "outputSchema": {
+      "$defs": {
+        "ReadExercise": {
+          "additionalProperties": true,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rest_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rest Seconds"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/ReadSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Title"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "ReadExercise",
+          "type": "object"
+        },
+        "ReadRoutine": {
+          "additionalProperties": true,
+          "properties": {
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/ReadExercise"
+              },
+              "title": "Exercises",
+              "type": "array"
+            },
+            "folder_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Folder Id"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Notes"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "exercises"
+          ],
+          "title": "ReadRoutine",
+          "type": "object"
+        },
+        "ReadSet": {
+          "additionalProperties": true,
+          "properties": {
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rep_range": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RepRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "ReadSet",
+          "type": "object"
+        },
+        "RepRange": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "title": "End",
+              "type": "integer"
+            },
+            "start": {
+              "title": "Start",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "title": "RepRange",
+          "type": "object"
+        },
+        "SyncChange": {
+          "additionalProperties": false,
+          "properties": {
+            "exercise": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exercise"
+            },
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "new": {
+              "items": {
+                "$ref": "#/$defs/TargetSet"
+              },
+              "title": "New",
+              "type": "array"
+            },
+            "old": {
+              "items": {
+                "$ref": "#/$defs/TargetSet"
+              },
+              "title": "Old",
+              "type": "array"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "exercise",
+            "source",
+            "old",
+            "new"
+          ],
+          "title": "SyncChange",
+          "type": "object"
+        },
+        "TargetSet": {
+          "additionalProperties": false,
+          "properties": {
+            "rep_range": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RepRange"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reps"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "weight_kg",
+            "reps",
+            "rep_range"
+          ],
+          "title": "TargetSet",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "applied": {
+          "title": "Applied",
+          "type": "boolean"
+        },
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/SyncChange"
+          },
+          "title": "Changes",
+          "type": "array"
+        },
+        "destination_id": {
+          "title": "Destination Id",
+          "type": "string"
+        },
+        "updated_routine": {
+          "$ref": "#/$defs/ReadRoutine"
+        }
+      },
+      "required": [
+        "applied",
+        "destination_id",
+        "changes",
+        "updated_routine"
+      ],
+      "title": "SyncApplied",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "WRITES TO HEVY: replace a routine after a fresh revision check. Structural changes require explicit flags; exercises cannot be deleted.",
+    "inputSchema": {
+      "$defs": {
+        "ExerciseInput": {
+          "additionalProperties": false,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "index": {
+              "title": "Index",
+              "type": "integer"
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Notes"
+            },
+            "rest_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rest Seconds"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/SetInput"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "superset_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Superset Id"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            }
+          },
+          "required": [
+            "index",
+            "title",
+            "exercise_template_id",
+            "superset_id",
+            "rest_seconds",
+            "notes",
+            "sets"
+          ],
+          "title": "ExerciseInput",
+          "type": "object"
+        },
+        "RepRange": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "title": "End",
+              "type": "integer"
+            },
+            "start": {
+              "title": "Start",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "title": "RepRange",
+          "type": "object"
+        },
+        "RoutineInput": {
+          "additionalProperties": false,
+          "properties": {
+            "created_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Created At"
+            },
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/ExerciseInput"
+              },
+              "title": "Exercises",
+              "type": "array"
+            },
+            "folder_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Folder Id"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Notes"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "folder_id",
+            "notes",
+            "exercises"
+          ],
+          "title": "RoutineInput",
+          "type": "object"
+        },
+        "SetInput": {
+          "additionalProperties": false,
+          "properties": {
+            "custom_metric": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Custom Metric"
+            },
+            "distance_meters": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Distance Meters"
+            },
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Seconds"
+            },
+            "index": {
+              "title": "Index",
+              "type": "integer"
+            },
+            "rep_range": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RepRange"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reps"
+            },
+            "rpe": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rpe"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "index",
+            "type",
+            "weight_kg",
+            "reps",
+            "rep_range",
+            "distance_meters",
+            "duration_seconds",
+            "rpe",
+            "custom_metric"
+          ],
+          "title": "SetInput",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "allow_exercise_additions": {
+          "default": false,
+          "title": "Allow Exercise Additions",
+          "type": "boolean"
+        },
+        "allow_set_count_changes": {
+          "default": false,
+          "title": "Allow Set Count Changes",
+          "type": "boolean"
+        },
+        "expected_revision_token": {
+          "title": "Expected Revision Token",
+          "type": "string"
+        },
+        "routine": {
+          "$ref": "#/$defs/RoutineInput"
+        },
+        "routine_id": {
+          "title": "Routine Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "routine_id",
+        "expected_revision_token",
+        "routine"
+      ],
+      "title": "hevy_update_routineArguments",
+      "type": "object"
+    },
+    "name": "hevy_update_routine",
+    "outputSchema": {
+      "$defs": {
+        "ReadExercise": {
+          "additionalProperties": true,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rest_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rest Seconds"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/ReadSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Title"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "ReadExercise",
+          "type": "object"
+        },
+        "ReadRoutine": {
+          "additionalProperties": true,
+          "properties": {
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/ReadExercise"
+              },
+              "title": "Exercises",
+              "type": "array"
+            },
+            "folder_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Folder Id"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Notes"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "exercises"
+          ],
+          "title": "ReadRoutine",
+          "type": "object"
+        },
+        "ReadSet": {
+          "additionalProperties": true,
+          "properties": {
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rep_range": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RepRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "ReadSet",
+          "type": "object"
+        },
+        "RepRange": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "title": "End",
+              "type": "integer"
+            },
+            "start": {
+              "title": "Start",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "title": "RepRange",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "routine": {
+          "$ref": "#/$defs/ReadRoutine"
+        },
+        "updated": {
+          "title": "Updated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "updated",
+        "routine"
+      ],
+      "title": "RoutineUpdated",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: fetch one workout page (1-10 workouts), including exercises and sets. Use next_page to continue.",
+    "inputSchema": {
+      "properties": {
+        "page": {
+          "default": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "page_size": {
+          "default": 5,
+          "title": "Page Size",
+          "type": "integer"
+        }
+      },
+      "title": "hevy_list_workoutsArguments",
+      "type": "object"
+    },
+    "name": "hevy_list_workouts",
+    "outputSchema": {
+      "$defs": {
+        "Workout": {
+          "additionalProperties": true,
+          "properties": {
+            "created_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Created At"
+            },
+            "end_time": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "End Time"
+            },
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/WorkoutExercise"
+              },
+              "title": "Exercises",
+              "type": "array"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "routine_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Routine Id"
+            },
+            "start_time": {
+              "title": "Start Time",
+              "type": "string"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "start_time",
+            "exercises"
+          ],
+          "title": "Workout",
+          "type": "object"
+        },
+        "WorkoutExercise": {
+          "additionalProperties": true,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/WorkoutSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Title"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "WorkoutExercise",
+          "type": "object"
+        },
+        "WorkoutSet": {
+          "additionalProperties": true,
+          "properties": {
+            "custom_metric": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Custom Metric"
+            },
+            "distance_meters": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Distance Meters"
+            },
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Duration Seconds"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "rpe": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rpe"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "WorkoutSet",
+          "type": "object"
+        }
+      },
+      "additionalProperties": true,
+      "properties": {
+        "next_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Page"
+        },
+        "page": {
+          "title": "Page",
+          "type": "integer"
+        },
+        "page_count": {
+          "title": "Page Count",
+          "type": "integer"
+        },
+        "workouts": {
+          "items": {
+            "$ref": "#/$defs/Workout"
+          },
+          "title": "Workouts",
+          "type": "array"
+        }
+      },
+      "required": [
+        "page",
+        "page_count",
+        "workouts",
+        "next_page"
+      ],
+      "title": "WorkoutPage",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: filter workout start times in [start_date,end_date), with timezone-aware ISO timestamps. Scan at most max_pages (1-20). A false scan_complete means results are partial; continue with next_page and the same page_size. No ordering is assumed.",
+    "inputSchema": {
+      "properties": {
+        "end_date": {
+          "title": "End Date",
+          "type": "string"
+        },
+        "max_pages": {
+          "default": 5,
+          "title": "Max Pages",
+          "type": "integer"
+        },
+        "page_size": {
+          "default": 10,
+          "title": "Page Size",
+          "type": "integer"
+        },
+        "start_date": {
+          "title": "Start Date",
+          "type": "string"
+        },
+        "start_page": {
+          "default": 1,
+          "title": "Start Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ],
+      "title": "hevy_get_workouts_by_dateArguments",
+      "type": "object"
+    },
+    "name": "hevy_get_workouts_by_date",
+    "outputSchema": {
+      "$defs": {
+        "Workout": {
+          "additionalProperties": true,
+          "properties": {
+            "created_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Created At"
+            },
+            "end_time": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "End Time"
+            },
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/WorkoutExercise"
+              },
+              "title": "Exercises",
+              "type": "array"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "routine_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Routine Id"
+            },
+            "start_time": {
+              "title": "Start Time",
+              "type": "string"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "start_time",
+            "exercises"
+          ],
+          "title": "Workout",
+          "type": "object"
+        },
+        "WorkoutExercise": {
+          "additionalProperties": true,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/WorkoutSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Title"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "WorkoutExercise",
+          "type": "object"
+        },
+        "WorkoutSet": {
+          "additionalProperties": true,
+          "properties": {
+            "custom_metric": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Custom Metric"
+            },
+            "distance_meters": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Distance Meters"
+            },
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Duration Seconds"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "rpe": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rpe"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "WorkoutSet",
+          "type": "object"
+        }
+      },
+      "additionalProperties": true,
+      "properties": {
+        "end_date": {
+          "title": "End Date",
+          "type": "string"
+        },
+        "next_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Page"
+        },
+        "pages_scanned": {
+          "title": "Pages Scanned",
+          "type": "integer"
+        },
+        "scan_complete": {
+          "title": "Scan Complete",
+          "type": "boolean"
+        },
+        "start_date": {
+          "title": "Start Date",
+          "type": "string"
+        },
+        "workouts": {
+          "items": {
+            "$ref": "#/$defs/Workout"
+          },
+          "title": "Workouts",
+          "type": "array"
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date",
+        "workouts",
+        "pages_scanned",
+        "next_page",
+        "scan_complete"
+      ],
+      "title": "WorkoutPeriod",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: fetch one complete historical workout by ID, preserving exercises, sets and available metrics.",
+    "inputSchema": {
+      "properties": {
+        "workout_id": {
+          "title": "Workout Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workout_id"
+      ],
+      "title": "hevy_get_workoutArguments",
+      "type": "object"
+    },
+    "name": "hevy_get_workout",
+    "outputSchema": {
+      "$defs": {
+        "Workout": {
+          "additionalProperties": true,
+          "properties": {
+            "created_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Created At"
+            },
+            "end_time": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "End Time"
+            },
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/WorkoutExercise"
+              },
+              "title": "Exercises",
+              "type": "array"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "routine_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Routine Id"
+            },
+            "start_time": {
+              "title": "Start Time",
+              "type": "string"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "start_time",
+            "exercises"
+          ],
+          "title": "Workout",
+          "type": "object"
+        },
+        "WorkoutExercise": {
+          "additionalProperties": true,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/WorkoutSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Title"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "WorkoutExercise",
+          "type": "object"
+        },
+        "WorkoutSet": {
+          "additionalProperties": true,
+          "properties": {
+            "custom_metric": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Custom Metric"
+            },
+            "distance_meters": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Distance Meters"
+            },
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Duration Seconds"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "rpe": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rpe"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "WorkoutSet",
+          "type": "object"
+        }
+      },
+      "additionalProperties": true,
+      "properties": {
+        "workout": {
+          "$ref": "#/$defs/Workout"
+        }
+      },
+      "required": [
+        "workout"
+      ],
+      "title": "WorkoutDetail",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: fetch set-level history for one exercise and required ISO timestamp period [start_date,end_date). Hevy does not document pagination here; use a narrow period. No results are silently truncated.",
+    "inputSchema": {
+      "properties": {
+        "end_date": {
+          "title": "End Date",
+          "type": "string"
+        },
+        "exercise_template_id": {
+          "title": "Exercise Template Id",
+          "type": "string"
+        },
+        "start_date": {
+          "title": "Start Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "exercise_template_id",
+        "start_date",
+        "end_date"
+      ],
+      "title": "hevy_get_exercise_historyArguments",
+      "type": "object"
+    },
+    "name": "hevy_get_exercise_history",
+    "outputSchema": {
+      "$defs": {
+        "ExerciseHistoryEntry": {
+          "additionalProperties": true,
+          "properties": {
+            "custom_metric": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Custom Metric"
+            },
+            "distance_meters": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Distance Meters"
+            },
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Duration Seconds"
+            },
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "rpe": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rpe"
+            },
+            "set_type": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Set Type"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            },
+            "workout_end_time": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Workout End Time"
+            },
+            "workout_id": {
+              "title": "Workout Id",
+              "type": "string"
+            },
+            "workout_start_time": {
+              "title": "Workout Start Time",
+              "type": "string"
+            },
+            "workout_title": {
+              "title": "Workout Title",
+              "type": "string"
+            }
+          },
+          "required": [
+            "workout_id",
+            "workout_title",
+            "workout_start_time",
+            "exercise_template_id"
+          ],
+          "title": "ExerciseHistoryEntry",
+          "type": "object"
+        }
+      },
+      "additionalProperties": true,
+      "properties": {
+        "end_date": {
+          "title": "End Date",
+          "type": "string"
+        },
+        "exercise_history": {
+          "items": {
+            "$ref": "#/$defs/ExerciseHistoryEntry"
+          },
+          "title": "Exercise History",
+          "type": "array"
+        },
+        "exercise_template_id": {
+          "title": "Exercise Template Id",
+          "type": "string"
+        },
+        "pagination_supported": {
+          "default": false,
+          "title": "Pagination Supported",
+          "type": "boolean"
+        },
+        "start_date": {
+          "title": "Start Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "exercise_template_id",
+        "start_date",
+        "end_date",
+        "exercise_history"
+      ],
+      "title": "ExerciseHistory",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "WRITE: create one completed workout in Hevy, preserving exercise/set order. Requires title, timezone-aware ISO 8601 start/end timestamps, template IDs, kg and integer reps. Set types: warmup/normal/failure/dropset (default normal). Does not update routines or other workouts. Explicit invocation writes immediately; check Hevy before retrying an uncertain result to avoid duplicates.",
+    "inputSchema": {
+      "$defs": {
+        "CompletedExercise": {
+          "additionalProperties": false,
+          "properties": {
+            "exercise_template_id": {
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/CompletedSet"
+              },
+              "minItems": 1,
+              "title": "Sets",
+              "type": "array"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "CompletedExercise",
+          "type": "object"
+        },
+        "CompletedSet": {
+          "additionalProperties": false,
+          "properties": {
+            "reps": {
+              "minimum": 0,
+              "title": "Reps",
+              "type": "integer"
+            },
+            "type": {
+              "default": "normal",
+              "enum": [
+                "warmup",
+                "normal",
+                "failure",
+                "dropset"
+              ],
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "minimum": 0,
+              "title": "Weight Kg",
+              "type": "number"
+            }
+          },
+          "required": [
+            "weight_kg",
+            "reps"
+          ],
+          "title": "CompletedSet",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "end_time": {
+          "title": "End Time",
+          "type": "string"
+        },
+        "exercises": {
+          "items": {
+            "$ref": "#/$defs/CompletedExercise"
+          },
+          "minItems": 1,
+          "title": "Exercises",
+          "type": "array"
+        },
+        "start_time": {
+          "title": "Start Time",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "start_time",
+        "end_time",
+        "exercises"
+      ],
+      "title": "hevy_create_workoutArguments",
+      "type": "object"
+    },
+    "name": "hevy_create_workout",
+    "outputSchema": {
+      "$defs": {
+        "Workout": {
+          "additionalProperties": true,
+          "properties": {
+            "created_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Created At"
+            },
+            "end_time": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "End Time"
+            },
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/WorkoutExercise"
+              },
+              "title": "Exercises",
+              "type": "array"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "routine_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Routine Id"
+            },
+            "start_time": {
+              "title": "Start Time",
+              "type": "string"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "start_time",
+            "exercises"
+          ],
+          "title": "Workout",
+          "type": "object"
+        },
+        "WorkoutExercise": {
+          "additionalProperties": true,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/WorkoutSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Title"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "WorkoutExercise",
+          "type": "object"
+        },
+        "WorkoutSet": {
+          "additionalProperties": true,
+          "properties": {
+            "custom_metric": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Custom Metric"
+            },
+            "distance_meters": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Distance Meters"
+            },
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Duration Seconds"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "rpe": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rpe"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "WorkoutSet",
+          "type": "object"
+        }
+      },
+      "additionalProperties": true,
+      "properties": {
+        "workout": {
+          "$ref": "#/$defs/Workout"
+        }
+      },
+      "required": [
+        "workout"
+      ],
+      "title": "WorkoutDetail",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: search official Hevy exercise titles case-insensitively by all words in query. Scan 100 templates/page, at most max_pages (1-20). scan_complete=false means results are partial; continue with next_page and combine results. Returns IDs and available metadata.",
+    "inputSchema": {
+      "properties": {
+        "max_pages": {
+          "default": 10,
+          "title": "Max Pages",
+          "type": "integer"
+        },
+        "query": {
+          "title": "Query",
+          "type": "string"
+        },
+        "start_page": {
+          "default": 1,
+          "title": "Start Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "title": "hevy_search_exercisesArguments",
+      "type": "object"
+    },
+    "name": "hevy_search_exercises",
+    "outputSchema": {
+      "$defs": {
+        "ExerciseTemplate": {
+          "additionalProperties": true,
+          "properties": {
+            "equipment": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Equipment"
+            },
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "is_custom": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Is Custom"
+            },
+            "primary_muscle_group": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Primary Muscle Group"
+            },
+            "secondary_muscle_groups": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Secondary Muscle Groups"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "type": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Type"
+            }
+          },
+          "required": [
+            "id",
+            "exercise_template_id",
+            "title"
+          ],
+          "title": "ExerciseTemplate",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "exercises": {
+          "items": {
+            "$ref": "#/$defs/ExerciseTemplate"
+          },
+          "title": "Exercises",
+          "type": "array"
+        },
+        "next_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Page"
+        },
+        "pages_scanned": {
+          "title": "Pages Scanned",
+          "type": "integer"
+        },
+        "query": {
+          "title": "Query",
+          "type": "string"
+        },
+        "scan_complete": {
+          "title": "Scan Complete",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "query",
+        "exercises",
+        "pages_scanned",
+        "next_page",
+        "scan_complete"
+      ],
+      "title": "TemplateSearch",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: retrieve the official exercise template ID, title, exercise type, muscles, equipment and custom status. Use its type when constructing sets.",
+    "inputSchema": {
+      "properties": {
+        "exercise_template_id": {
+          "title": "Exercise Template Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "exercise_template_id"
+      ],
+      "title": "hevy_get_exercise_templateArguments",
+      "type": "object"
+    },
+    "name": "hevy_get_exercise_template",
+    "outputSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "equipment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Equipment"
+        },
+        "exercise_template_id": {
+          "title": "Exercise Template Id",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "is_custom": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Is Custom"
+        },
+        "primary_muscle_group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Muscle Group"
+        },
+        "secondary_muscle_groups": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Secondary Muscle Groups"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Type"
+        }
+      },
+      "required": [
+        "id",
+        "exercise_template_id",
+        "title"
+      ],
+      "title": "ExerciseTemplate",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "WRITE: create one new routine, preserving exercise/set order. Supports notes, folder_id (null=My Routines), rest_seconds, superset_id and targets including rep_range. Validates template existence. Returns the saved routine and new ID. No automatic POST retry; check Hevy after an uncertain result.",
+    "inputSchema": {
+      "$defs": {
+        "NewRoutine": {
+          "additionalProperties": false,
+          "properties": {
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/RoutineExercise"
+              },
+              "minItems": 1,
+              "title": "Exercises",
+              "type": "array"
+            },
+            "folder_id": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Folder Id"
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Notes"
+            },
+            "title": {
+              "minLength": 1,
+              "title": "Title",
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "exercises"
+          ],
+          "title": "NewRoutine",
+          "type": "object"
+        },
+        "Range": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "minimum": 0,
+              "title": "End",
+              "type": "integer"
+            },
+            "start": {
+              "minimum": 0,
+              "title": "Start",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "title": "Range",
+          "type": "object"
+        },
+        "RoutineExercise": {
+          "additionalProperties": false,
+          "properties": {
+            "exercise_template_id": {
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Notes"
+            },
+            "rest_seconds": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rest Seconds"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/RoutineSet"
+              },
+              "minItems": 1,
+              "title": "Sets",
+              "type": "array"
+            },
+            "superset_id": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Superset Id"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "RoutineExercise",
+          "type": "object"
+        },
+        "RoutineSet": {
+          "additionalProperties": false,
+          "properties": {
+            "custom_metric": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Custom Metric"
+            },
+            "distance_meters": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Distance Meters"
+            },
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Duration Seconds"
+            },
+            "rep_range": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Range"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "type": {
+              "default": "normal",
+              "enum": [
+                "warmup",
+                "normal",
+                "failure",
+                "dropset"
+              ],
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "title": "RoutineSet",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "routine": {
+          "$ref": "#/$defs/NewRoutine"
+        }
+      },
+      "required": [
+        "routine"
+      ],
+      "title": "hevy_create_routineArguments",
+      "type": "object"
+    },
+    "name": "hevy_create_routine",
+    "outputSchema": {
+      "$defs": {
+        "ReadExercise": {
+          "additionalProperties": true,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rest_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rest Seconds"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/ReadSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Title"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "ReadExercise",
+          "type": "object"
+        },
+        "ReadRoutine": {
+          "additionalProperties": true,
+          "properties": {
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/ReadExercise"
+              },
+              "title": "Exercises",
+              "type": "array"
+            },
+            "folder_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Folder Id"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Notes"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "exercises"
+          ],
+          "title": "ReadRoutine",
+          "type": "object"
+        },
+        "ReadSet": {
+          "additionalProperties": true,
+          "properties": {
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rep_range": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RepRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "ReadSet",
+          "type": "object"
+        },
+        "RepRange": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "title": "End",
+              "type": "integer"
+            },
+            "start": {
+              "title": "Start",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "title": "RepRange",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "routine": {
+          "$ref": "#/$defs/ReadRoutine"
+        }
+      },
+      "required": [
+        "routine"
+      ],
+      "title": "RoutineCreated",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "WRITE with required preview: omit expected_revision_token to fetch current workout and return a diff/token WITHOUT writing; repeat identical corrections with that token to apply. Indices are zero-based array positions. Correct weight_kg, reps or type; never add/delete/reorder exercises or sets. Explicit is_private is required because Hevy defaults omitted privacy to false. Checks revision and re-reads just before PUT; API has no atomic conditional write, so avoid concurrent edits in Hevy.",
+    "inputSchema": {
+      "$defs": {
+        "SetCorrection": {
+          "additionalProperties": false,
+          "properties": {
+            "exercise_index": {
+              "minimum": 0,
+              "title": "Exercise Index",
+              "type": "integer"
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "set_index": {
+              "minimum": 0,
+              "title": "Set Index",
+              "type": "integer"
+            },
+            "type": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "warmup",
+                    "normal",
+                    "failure",
+                    "dropset"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Type"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "exercise_index",
+            "set_index"
+          ],
+          "title": "SetCorrection",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "corrections": {
+          "items": {
+            "$ref": "#/$defs/SetCorrection"
+          },
+          "minItems": 1,
+          "title": "Corrections",
+          "type": "array"
+        },
+        "expected_revision_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Revision Token"
+        },
+        "is_private": {
+          "title": "Is Private",
+          "type": "boolean"
+        },
+        "workout_id": {
+          "title": "Workout Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workout_id",
+        "corrections",
+        "is_private"
+      ],
+      "title": "hevy_update_workoutArguments",
+      "type": "object"
+    },
+    "name": "hevy_update_workout",
+    "outputSchema": {
+      "$defs": {
+        "ChangeValues": {
+          "additionalProperties": false,
+          "properties": {
+            "reps": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "type": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "warmup",
+                    "normal",
+                    "failure",
+                    "dropset"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Type"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "title": "ChangeValues",
+          "type": "object"
+        },
+        "SetChange": {
+          "additionalProperties": false,
+          "properties": {
+            "changed_fields": {
+              "items": {
+                "enum": [
+                  "weight_kg",
+                  "reps",
+                  "type"
+                ],
+                "type": "string"
+              },
+              "title": "Changed Fields",
+              "type": "array"
+            },
+            "exercise_index": {
+              "minimum": 0,
+              "title": "Exercise Index",
+              "type": "integer"
+            },
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "new": {
+              "$ref": "#/$defs/ChangeValues"
+            },
+            "old": {
+              "$ref": "#/$defs/ChangeValues"
+            },
+            "set_index": {
+              "minimum": 0,
+              "title": "Set Index",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "exercise_index",
+            "set_index",
+            "exercise_template_id",
+            "changed_fields",
+            "old",
+            "new"
+          ],
+          "title": "SetChange",
+          "type": "object"
+        },
+        "Workout": {
+          "additionalProperties": true,
+          "properties": {
+            "created_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Created At"
+            },
+            "end_time": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "End Time"
+            },
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/WorkoutExercise"
+              },
+              "title": "Exercises",
+              "type": "array"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "routine_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Routine Id"
+            },
+            "start_time": {
+              "title": "Start Time",
+              "type": "string"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "start_time",
+            "exercises"
+          ],
+          "title": "Workout",
+          "type": "object"
+        },
+        "WorkoutExercise": {
+          "additionalProperties": true,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/WorkoutSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Title"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "WorkoutExercise",
+          "type": "object"
+        },
+        "WorkoutSet": {
+          "additionalProperties": true,
+          "properties": {
+            "custom_metric": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Custom Metric"
+            },
+            "distance_meters": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Distance Meters"
+            },
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Duration Seconds"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "rpe": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rpe"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "WorkoutSet",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "applied": {
+          "title": "Applied",
+          "type": "boolean"
+        },
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/SetChange"
+          },
+          "title": "Changes",
+          "type": "array"
+        },
+        "revision_token": {
+          "title": "Revision Token",
+          "type": "string"
+        },
+        "workout": {
+          "$ref": "#/$defs/Workout"
+        },
+        "workout_id": {
+          "title": "Workout Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workout_id",
+        "applied",
+        "revision_token",
+        "changes",
+        "workout"
+      ],
+      "title": "WorkoutEdit",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: observed exercise records within [start_date,end_date), calculated from official workouts: maximum kg, maximum reps, best set kg*reps and total volume. Includes all set types; not estimated 1RM or bodyweight-adjusted load. scan_complete=false means partial results, NOT full-period/all-time records; continue next_page and aggregate.",
+    "inputSchema": {
+      "properties": {
+        "end_date": {
+          "title": "End Date",
+          "type": "string"
+        },
+        "max_pages": {
+          "default": 20,
+          "title": "Max Pages",
+          "type": "integer"
+        },
+        "start_date": {
+          "title": "Start Date",
+          "type": "string"
+        },
+        "start_page": {
+          "default": 1,
+          "title": "Start Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ],
+      "title": "hevy_get_personal_recordsArguments",
+      "type": "object"
+    },
+    "name": "hevy_get_personal_records",
+    "outputSchema": {
+      "$defs": {
+        "ExerciseStats": {
+          "additionalProperties": false,
+          "properties": {
+            "best_set_volume_kg_reps": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Best Set Volume Kg Reps"
+            },
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "highest_reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Highest Reps"
+            },
+            "highest_weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Highest Weight Kg"
+            },
+            "latest_sets": {
+              "items": {
+                "$ref": "#/$defs/ObservedSet"
+              },
+              "title": "Latest Sets",
+              "type": "array"
+            },
+            "latest_workout_start_time": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Latest Workout Start Time"
+            },
+            "progression": {
+              "items": {
+                "$ref": "#/$defs/Progression"
+              },
+              "title": "Progression",
+              "type": "array"
+            },
+            "set_count": {
+              "title": "Set Count",
+              "type": "integer"
+            },
+            "total_volume_kg_reps": {
+              "title": "Total Volume Kg Reps",
+              "type": "number"
+            },
+            "workout_count": {
+              "title": "Workout Count",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "workout_count",
+            "set_count",
+            "highest_weight_kg",
+            "highest_reps",
+            "best_set_volume_kg_reps",
+            "total_volume_kg_reps",
+            "latest_workout_start_time",
+            "latest_sets",
+            "progression"
+          ],
+          "title": "ExerciseStats",
+          "type": "object"
+        },
+        "ObservedSet": {
+          "additionalProperties": false,
+          "properties": {
+            "reps": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reps"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type",
+            "weight_kg",
+            "reps"
+          ],
+          "title": "ObservedSet",
+          "type": "object"
+        },
+        "Progression": {
+          "additionalProperties": false,
+          "properties": {
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/ObservedSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "start_time": {
+              "title": "Start Time",
+              "type": "string"
+            },
+            "workout_id": {
+              "title": "Workout Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "workout_id",
+            "start_time",
+            "sets"
+          ],
+          "title": "Progression",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "definition": {
+          "title": "Definition",
+          "type": "string"
+        },
+        "end_date": {
+          "title": "End Date",
+          "type": "string"
+        },
+        "exercises": {
+          "items": {
+            "$ref": "#/$defs/ExerciseStats"
+          },
+          "title": "Exercises",
+          "type": "array"
+        },
+        "next_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Page"
+        },
+        "pages_scanned": {
+          "title": "Pages Scanned",
+          "type": "integer"
+        },
+        "scan_complete": {
+          "title": "Scan Complete",
+          "type": "boolean"
+        },
+        "start_date": {
+          "title": "Start Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date",
+        "exercises",
+        "pages_scanned",
+        "next_page",
+        "scan_complete",
+        "definition"
+      ],
+      "title": "Statistics",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "READ ONLY: calculate one exercise's observed records, latest sets, per-workout progression, distinct workout count and kg*reps volume over [start_date,end_date). Includes all set types. Null kg/reps contribute no volume. Scan at most max_pages (1-20); partial scans require next_page continuation and aggregation.",
+    "inputSchema": {
+      "properties": {
+        "end_date": {
+          "title": "End Date",
+          "type": "string"
+        },
+        "exercise_template_id": {
+          "title": "Exercise Template Id",
+          "type": "string"
+        },
+        "max_pages": {
+          "default": 20,
+          "title": "Max Pages",
+          "type": "integer"
+        },
+        "start_date": {
+          "title": "Start Date",
+          "type": "string"
+        },
+        "start_page": {
+          "default": 1,
+          "title": "Start Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "exercise_template_id",
+        "start_date",
+        "end_date"
+      ],
+      "title": "hevy_get_exercise_statsArguments",
+      "type": "object"
+    },
+    "name": "hevy_get_exercise_stats",
+    "outputSchema": {
+      "$defs": {
+        "ExerciseStats": {
+          "additionalProperties": false,
+          "properties": {
+            "best_set_volume_kg_reps": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Best Set Volume Kg Reps"
+            },
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "highest_reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Highest Reps"
+            },
+            "highest_weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Highest Weight Kg"
+            },
+            "latest_sets": {
+              "items": {
+                "$ref": "#/$defs/ObservedSet"
+              },
+              "title": "Latest Sets",
+              "type": "array"
+            },
+            "latest_workout_start_time": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Latest Workout Start Time"
+            },
+            "progression": {
+              "items": {
+                "$ref": "#/$defs/Progression"
+              },
+              "title": "Progression",
+              "type": "array"
+            },
+            "set_count": {
+              "title": "Set Count",
+              "type": "integer"
+            },
+            "total_volume_kg_reps": {
+              "title": "Total Volume Kg Reps",
+              "type": "number"
+            },
+            "workout_count": {
+              "title": "Workout Count",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "workout_count",
+            "set_count",
+            "highest_weight_kg",
+            "highest_reps",
+            "best_set_volume_kg_reps",
+            "total_volume_kg_reps",
+            "latest_workout_start_time",
+            "latest_sets",
+            "progression"
+          ],
+          "title": "ExerciseStats",
+          "type": "object"
+        },
+        "ObservedSet": {
+          "additionalProperties": false,
+          "properties": {
+            "reps": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reps"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type",
+            "weight_kg",
+            "reps"
+          ],
+          "title": "ObservedSet",
+          "type": "object"
+        },
+        "Progression": {
+          "additionalProperties": false,
+          "properties": {
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/ObservedSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "start_time": {
+              "title": "Start Time",
+              "type": "string"
+            },
+            "workout_id": {
+              "title": "Workout Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "workout_id",
+            "start_time",
+            "sets"
+          ],
+          "title": "Progression",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "definition": {
+          "title": "Definition",
+          "type": "string"
+        },
+        "end_date": {
+          "title": "End Date",
+          "type": "string"
+        },
+        "exercises": {
+          "items": {
+            "$ref": "#/$defs/ExerciseStats"
+          },
+          "title": "Exercises",
+          "type": "array"
+        },
+        "next_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Page"
+        },
+        "pages_scanned": {
+          "title": "Pages Scanned",
+          "type": "integer"
+        },
+        "scan_complete": {
+          "title": "Scan Complete",
+          "type": "boolean"
+        },
+        "start_date": {
+          "title": "Start Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date",
+        "exercises",
+        "pages_scanned",
+        "next_page",
+        "scan_complete",
+        "definition"
+      ],
+      "title": "Statistics",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "WRITE: clone an existing routine into a new routine with a new title/folder (null=My Routines), preserving exercises/sets/order/notes/rest. Original unchanged. Unknown or unsupported populated metrics block a lossy clone. Check Hevy before retrying an uncertain create.",
+    "inputSchema": {
+      "properties": {
+        "folder_id": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Folder Id"
+        },
+        "routine_id": {
+          "title": "Routine Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "routine_id",
+        "title"
+      ],
+      "title": "hevy_clone_routineArguments",
+      "type": "object"
+    },
+    "name": "hevy_clone_routine",
+    "outputSchema": {
+      "$defs": {
+        "ReadExercise": {
+          "additionalProperties": true,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rest_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rest Seconds"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/ReadSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Title"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "ReadExercise",
+          "type": "object"
+        },
+        "ReadRoutine": {
+          "additionalProperties": true,
+          "properties": {
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/ReadExercise"
+              },
+              "title": "Exercises",
+              "type": "array"
+            },
+            "folder_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Folder Id"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Notes"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "exercises"
+          ],
+          "title": "ReadRoutine",
+          "type": "object"
+        },
+        "ReadSet": {
+          "additionalProperties": true,
+          "properties": {
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rep_range": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RepRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "ReadSet",
+          "type": "object"
+        },
+        "RepRange": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "title": "End",
+              "type": "integer"
+            },
+            "start": {
+              "title": "Start",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "title": "RepRange",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "routine": {
+          "$ref": "#/$defs/ReadRoutine"
+        }
+      },
+      "required": [
+        "routine"
+      ],
+      "title": "RoutineCreated",
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "WRITE: create a new routine from an existing completed workout, preserving order and supported set targets/notes/supersets. Explicit rest_seconds (default 90) because workouts have no routine rest timer. RPE is omitted: routine create API does not support it. Workout unchanged; no POST retry after uncertain results.",
+    "inputSchema": {
+      "properties": {
+        "folder_id": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Folder Id"
+        },
+        "rest_seconds": {
+          "default": 90,
+          "minimum": 0,
+          "title": "Rest Seconds",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "workout_id": {
+          "title": "Workout Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workout_id",
+        "title"
+      ],
+      "title": "hevy_create_routine_from_workoutArguments",
+      "type": "object"
+    },
+    "name": "hevy_create_routine_from_workout",
+    "outputSchema": {
+      "$defs": {
+        "ReadExercise": {
+          "additionalProperties": true,
+          "properties": {
+            "exercise_template_id": {
+              "title": "Exercise Template Id",
+              "type": "string"
+            },
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rest_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rest Seconds"
+            },
+            "sets": {
+              "items": {
+                "$ref": "#/$defs/ReadSet"
+              },
+              "title": "Sets",
+              "type": "array"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Title"
+            }
+          },
+          "required": [
+            "exercise_template_id",
+            "sets"
+          ],
+          "title": "ReadExercise",
+          "type": "object"
+        },
+        "ReadRoutine": {
+          "additionalProperties": true,
+          "properties": {
+            "exercises": {
+              "items": {
+                "$ref": "#/$defs/ReadExercise"
+              },
+              "title": "Exercises",
+              "type": "array"
+            },
+            "folder_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Folder Id"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Notes"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "updated_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Updated At"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "exercises"
+          ],
+          "title": "ReadRoutine",
+          "type": "object"
+        },
+        "ReadSet": {
+          "additionalProperties": true,
+          "properties": {
+            "index": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Index"
+            },
+            "rep_range": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RepRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "reps": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reps"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string"
+            },
+            "weight_kg": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Weight Kg"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "ReadSet",
+          "type": "object"
+        },
+        "RepRange": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "title": "End",
+              "type": "integer"
+            },
+            "start": {
+              "title": "Start",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "title": "RepRange",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "routine": {
+          "$ref": "#/$defs/ReadRoutine"
+        }
+      },
+      "required": [
+        "routine"
+      ],
+      "title": "RoutineCreated",
+      "type": "object"
+    }
+  }
+]

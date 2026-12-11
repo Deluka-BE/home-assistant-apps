@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hevy MCP logs</title>
+<style nonce="__NONCE__">
+:root{color-scheme:light dark;font:15px system-ui,sans-serif;background:#101920;color:#e3edf3}
+body{max-width:1100px;margin:32px auto;padding:0 20px}h1{font-size:26px;margin-bottom:8px}
+p{color:#afc2ce;line-height:1.6}.toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin:24px 0}
+label{display:grid;gap:6px}select,button{font:inherit;border:1px solid #49616e;border-radius:8px;padding:10px 14px;background:#1a2a34;color:#e3edf3}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}#clear{margin-left:auto;border-color:#a66a60}
+#status{min-height:1.5em}#logs{border:1px solid #344d5c;border-radius:10px;overflow:auto;min-height:240px;max-height:65vh;background:#0c141b}
+.row{display:grid;grid-template-columns:225px 70px 1fr;gap:12px;padding:10px 14px;border-bottom:1px solid #20323e;font:13px ui-monospace,monospace;line-height:1.5}
+.time{color:#a1b5c3}.level{font-weight:bold}.DEBUG{color:#8fadc4}.INFO{color:#8cd1c8}.WARN{color:#f0c274}.ERROR{color:#ff9e92}.message{white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{padding:28px;color:#afc2ce}dialog{border:1px solid #49616e;border-radius:12px;max-width:420px;padding:24px;background:#172832;color:#e3edf3}dialog::backdrop{background:#0009}.actions{display:flex;justify-content:end;gap:10px}
+@media(max-width:650px){body{margin-top:20px}.row{grid-template-columns:1fr 65px}.message{grid-column:1/-1}#clear{margin-left:0}}
+</style>
+<h1>Hevy MCP logs</h1>
+<p>Eigen logs van deze add-on. Maximaal 10 dagen en 20.000 regels bewaard. Deze pagina toont de laatste 500 passende regels.</p>
+<div class="toolbar">
+<label>Logging opnemen vanaf<select id="active"><option value="debug">DEBUG</option><option value="info">INFO</option><option value="warn">WARN</option><option value="error">ERROR</option></select></label>
+<label>Weergave vanaf<select id="filter"><option value="debug">DEBUG</option><option value="info">INFO</option><option value="warn">WARN</option><option value="error">ERROR</option></select></label>
+<button id="refresh">Vernieuwen</button><button id="clear">Logs leegmaken</button>
+</div>
+<p>Een aangepast opnameniveau geldt tot de herstart. Het startniveau stel je in bij de add-onconfiguratie.</p>
+<p id="status" role="status" aria-live="polite">Logs laden…</p>
+<div id="logs" role="log" aria-label="Hevy MCP logs"></div>
+<dialog id="confirm"><h2>Logs leegmaken?</h2><p>Alle eigen Hevy MCP-logregels worden verwijderd. Nieuwe meldingen blijven binnenkomen. Hevy-gegevens worden niet gewijzigd.</p><div class="actions"><button id="cancel">Annuleren</button><button id="erase">Leegmaken</button></div></dialog>
+<script nonce="__NONCE__">
+'use strict';
+const csrf='__CSRF__',view=document.querySelector('#logs'),status=document.querySelector('#status'),active=document.querySelector('#active'),filter=document.querySelector('#filter'),dialog=document.querySelector('#confirm');
+let sequence=0,controller=null,clearing=false,changing=false;
+function render(records){const rows=records.map(record=>{const row=document.createElement('div');row.className='row';for(const [key,cls] of [['timestamp','time'],['level','level'],['message','message']]){const cell=document.createElement('span');cell.className=cls+(key==='level'?' '+record.level:'');cell.textContent=record[key];row.append(cell)}return row});if(!rows.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='Geen logregels voor dit niveau.';rows.push(empty)}view.replaceChildren(...rows)}
+async function load(){if(clearing||changing||document.hidden)return;const current=++sequence;if(controller)controller.abort();controller=new AbortController();try{const response=await fetch('api/logs?level='+filter.value,{cache:'no-store',signal:controller.signal});if(!response.ok)throw Error();const data=await response.json();if(current!==sequence)return;active.value=data.active_level;render(data.records);status.textContent=data.records.length+' regels · tijdzone '+data.timezone+' · automatisch vernieuwd'}catch(error){if(error.name!=='AbortError'&&current===sequence)status.textContent='Logs konden niet worden geladen. Probeer opnieuw.'}}
+document.querySelector('#refresh').onclick=load;filter.onchange=load;document.querySelector('#clear').onclick=()=>dialog.showModal();document.querySelector('#cancel').onclick=()=>dialog.close();
+active.onchange=async()=>{changing=true;++sequence;if(controller)controller.abort();active.disabled=true;try{const response=await fetch('api/log-level',{method:'POST',headers:{'Content-Type':'application/json','X-Hevy-CSRF':csrf},body:JSON.stringify({level:active.value})});if(!response.ok)throw Error()}catch{status.textContent='Logniveau kon niet worden aangepast.'}finally{changing=false;active.disabled=false;load()}};
+document.querySelector('#erase').onclick=async()=>{clearing=true;++sequence;if(controller)controller.abort();const button=document.querySelector('#erase');button.disabled=true;try{const response=await fetch('api/logs/clear',{method:'POST',headers:{'X-Hevy-CSRF':csrf}});if(!response.ok)throw Error();render([]);status.textContent='Logs leeggemaakt.';dialog.close()}catch{status.textContent='Logs konden niet worden leeggemaakt.'}finally{clearing=false;button.disabled=false;load()}};
+load();setInterval(load,3000);
+</script>
+</html>
