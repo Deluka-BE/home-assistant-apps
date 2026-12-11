@@ -1,7 +1,8 @@
 # Overdracht — Health MCP 0.1.0-alpha.1
 
-Status **READY voor onafhankelijke review**, uitsluitend lokale bron/tests/commit/pakket.
-**NIET GEÏNSTALLEERD / NIET GEPUBLICEERD**. Geen live DB-verbinding of DB-mutatie.
+Status **READY als lokale RPi5-releasevoorbereiding, NIET GEPUBLICEERD; RPi5 NIET
+GEÏNSTALLEERD**. De eerdere RPi4 lokale proef is wel geïnstalleerd. Geen nieuwe
+Pi-/DB-actie of remote mutatie in deze documentatiefase.
 
 ## Bron en scope
 
@@ -16,7 +17,8 @@ blob-SHA’s en testadaptatie. De twee exacte MCP-namen blijven behouden. Geen a
 provider of nieuwe analyzer opgenomen. Transport/Ingress/bootstrap volgt het bestaande
 Hevy MCP alpha.1 patroon; alleen Health-identiteit en LoopData-config zijn nieuw.
 
-README.md noemt alle DB-veldnamen zonder echte waarden. Gebruik later uitsluitend
+README.md geeft de door gebruiker bevestigde niet-geheime RPi5-host/defaults;
+DB-gebruikersnaam en wachtwoord blijven uitsluitend privé. Gebruik later uitsluitend
 bestaande read-only DB-credentials privé; MCP-token en DB-wachtwoord blijven apart.
 De provider doet alleen vaste SELECTs plus de bestaande UTC-sessie-instelling;
 geen schema/account/grants worden aangemaakt of veranderd.
@@ -29,19 +31,31 @@ validatiestatus en size/mode/SHA256 van ieder archieflid. Het pakket bevat allee
 gecommitteerde health_mcp-bron, synthetische fixtures en docs, geen caches of secrets.
 Controleer later sha256sum -c SHA256SUMS en het manifest vóór enige proefinstallatie.
 
-## Latere uitvoering — nog niet verricht
+## RPi4-bewijs en RPi5-vervolg
 
-Voor een afzonderlijk geautoriseerde RPi4-proef kan dit pakket later via de bestaande
-RPi4 SMB-stagingroute in een nieuwe health_mcp-map worden geplaatst, na share/hash/
-doelmapcontrole en met volledige byte-readback. In deze taak is geen SMB-map geopend
-of aangemaakt en geen toestemming gevraagd; geen installatie of routewijziging gedaan.
+Hergebruikt bronbewijs d701ae0: 60 offline tests + Node + Carbon-bronreview PASS.
+Native RPi4 ARM64 build/install geslaagd; local_health_mcp versie 0.1.0-alpha.1,
+state started, HEALTH_MCP stage=http code=ready. Verse Health-contractmatch 2/2 PASS.
+De ene minimale DB-read gaf na 3934 ms loopdata_read_failed, geen specifieke oorzaak.
+Een eerdere SMB-staging/installatie gebeurde alleen onder eigen scope; in deze
+releasevoorbereiding is geen share of Pi aangeraakt. Geen 60-testsuite herhaald.
 
-Toekomstige lokale proef-URL (NIET GEÏNSTALLEERD): http://local-health-mcp:8765/mcp.
-Toekomstige GitHub-repository-URL (NIET GEPUBLICEERD/GEÏNSTALLEERD):
-http://d0d7fc8a-health-mcp:8765/mcp; actuele HA UI slug-prefix controleren.
-Authorization is Bearer <eigen mcp_token>, geen DB-wachtwoord; hostpoort leeg laten.
+Voor een latere RPi5-installatie is de normale GitHub HA-repository bedoeld,
+geen lokale add-onmap. Repo-ID sha1(lowercase('https://github.com/Deluka-BE/home-assistant-apps'))[:8]
+is d0d7fc8a; verwachte slug d0d7fc8a_health_mcp, interne URL
+http://d0d7fc8a-health-mcp:8765/mcp. Controleer de actuele prefix in HA UI en de echte
+Supervisor-hostname. local-health-mcp is alleen de RPi4 lokale proefvariant.
+Naam Health MCP, slug health_mcp, versie 0.1.0-alpha.1, aarch64 en bronbuild zonder
+image-tag blijven intact; Dockerfile/requirements.lock incl. PyMySQL==1.1.2 onveranderd.
+Alleen de twee LoopData running-session leestools, geen volledige Apple Health API.
 
-Eerst onafhankelijke bronreview; later onder aparte scope native DB-login/SELECT/TLS,
-aarch64 build, Supervisor-network/readiness, admin Ingress en native backupuitsluiting
-bewijzen. Een lokale test-PASS of code=ready bewijst geen live databasebereikbaarheid.
-Er is geen offline ARM-buildbewijs. Geen push/PR/merge of Pi4/Pi5-mutatie uitgevoerd.
+De gebruiker gaf core-mariadb als DB-host op RPi5. Same-host plaatsing vermijdt de
+cross-host container-DNS-grens van RPi4, maar de generieke RPi4-fout bewijst geen
+DNS-oorzaak en same-host bewijst geen correcte RPi5 DB/TLS/auth/schema/rechten.
+README.md bevat de exacte privé HA UI-velden en veilige defaults: apart MCP-token,
+TLS verify behouden, hostpoort leeg; geen CA/netwerk/grantwijziging of TLS-disable-advies.
+
+RPi5 niet fysiek getest; native DB/TLS/auth/schema en HAOS-back-upuitsluiting zijn
+onbewezen. Eerst eventuele aparte publicatiegoedkeuring; deze fase levert uitsluitend
+lokale commit/pakket/PR-concept. Geen push, remote PR, merge, tag/release of nieuwe
+RPi4/RPi5-mutatie uitgevoerd. Runtime/contracten blijven byte-identiek aan d701ae0.

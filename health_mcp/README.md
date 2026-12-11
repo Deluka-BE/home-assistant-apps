@@ -1,8 +1,11 @@
 # Health MCP — 0.1.0-alpha.1
 
 Lokale voorbereide standalone HAOS add-on voor precies twee bestaande read-only
-LoopData / Apple Health-tools. Status: **READY voor onafhankelijke review en een
-latere proef; NIET GEÏNSTALLEERD en NIET GEPUBLICEERD**.
+LoopData / Apple Health-hardloopsessietools, geen volledige Apple Health API.
+Status: **RPi4 lokale proef geïnstalleerd; RPi5-releasevoorbereiding uitsluitend lokaal,
+RPi5 NIET GEÏNSTALLEERD en Health MCP NIET GEPUBLICEERD**. Naam Health MCP, slug
+health_mcp en versie 0.1.0-alpha.1 blijven gelijk; uitsluitend aarch64. Supervisor
+bouwt uit Dockerfile + gepinde requirements.lock (PyMySQL==1.1.2), zonder image-tag.
 
 ## Exacte tools en herkomst
 
@@ -28,27 +31,32 @@ er is geen Hevy-, CalDav-, Spotify-, Node-RED- of HA-readerprovider opgenomen.
 
 ## Autoritatieve configuratie
 
-Alleen onderstaande DB-veldnamen horen bij de configuratie; vul waarden uitsluitend
-privé in de latere HA add-oninterface in, nooit in chat, bronbestanden of testlogs:
+Vul later op RPi5 uitsluitend via de privé HA add-oninterface onderstaande opties in.
+Gebruik bestaande read-only DB-credentials; kopieer geen credentials naar chat,
+bronbestanden of testlogs. Deze instructie wijzigt nu niets op een HAOS-host.
 
-- loopdata_host
-- loopdata_port
-- loopdata_username
-- loopdata_password
-- loopdata_timeout
-- loopdata_tls_mode
-- loopdata_ca_file
+| Optie | RPi5-instructie |
+| --- | --- |
+| mcp_token | Eigen token: 32–512 afdrukbare ASCII-tekens zonder spaties, verschillend van DB-wachtwoord |
+| loopdata_host | core-mariadb, door gebruiker opgegeven voor RPi5; alleen in dezelfde HAOS-context gebruiken |
+| loopdata_port | 3306 |
+| loopdata_timeout | 10 seconden |
+| loopdata_tls_mode | verify; TLS-verificatie behouden |
+| loopdata_ca_file | Leeg gebruikt systeem-CA; anders optioneel absoluut in-container CA-pad, zonder .. of control chars |
+| loopdata_username | Bestaande read-only DB-gebruikersnaam privé invullen |
+| loopdata_password | Bestaand DB-wachtwoord privé invullen; nooit als MCP-token gebruiken |
+| log_level | info |
 
-Daarnaast: `mcp_token` en `log_level`. Het MCP-token is strikt apart van het
-DB-wachtwoord en mag niet dezelfde waarde hebben. Het bevat 32–512 afdrukbare
-ASCII-tekens zonder spaties. Logniveau: debug/info/warn/error, standaard info.
+Laat de hostpoort leeg. Er is geen TLS-disable-advies en geen CA-/netwerk-/grantwijziging
+onderdeel van deze voorbereiding. Als verificatie faalt, eerst de oorzaak vaststellen.
+
 `/data/options.json` is autoritatief en vervangt ieder gebruikt LoopData-envveld.
 Er is geen optionele enabled-schakelaar: geldige configuratie registreert beide tools;
 een incomplete configuratie start geen lege server. Starten valideert geen live DB-login.
 
 Gebruik uitsluitend een bestaande read-only DB-identiteit; de add-on maakt geen
-accounts, grants of schema aan. TLS-verificatie staat standaard aan. Alleen een
-expliciete keuze kan TLS uitzetten; er bestaat geen automatische downgrade. Een
+accounts, grants of schema aan. TLS-verificatie blijft aan; er bestaat geen
+automatische downgrade. Een
 optionele CA moet later binnen de private containerdata beschikbaar zijn; geen
 sharemount of certificaatprovisioning is in deze voorbereiding uitgevoerd.
 
@@ -92,17 +100,31 @@ configwaarden. `HEALTH_MCP stage=http code=ready` volgt pas nadat Uvicorn de ASG
 lifespan en daadwerkelijke binding heeft voltooid (`self.started`). Readiness betekent
 dat het MCP-verkeer kan worden ontvangen; het bewijst geen DB-connectiviteit.
 
-## Toekomstige URL’s — NIET GEÏNSTALLEERD
+## RPi5 repository-installatie — nog niet gepubliceerd of geïnstalleerd
 
-| Mogelijke latere installatie | Verwachte interne URL, nog niet bereikbaar bewezen |
-| --- | --- |
-| RPi4 lokale proefmap | http://local-health-mcp:8765/mcp |
-| GitHub HA-repository | http://d0d7fc8a-health-mcp:8765/mcp |
+Voor een latere afzonderlijk goedgekeurde publicatie/installatie is de normale
+HA-repository `https://github.com/Deluka-BE/home-assistant-apps` bedoeld, geen lokale
+RPi5-map. Supervisor ontdekt de add-on via health_mcp/config.yaml in de repository.
+Het HA repo-ID volgt sha1(lowercase(repository-URL))[:8]: voor die exacte URL is dat
+`d0d7fc8a`. Verwachte volledige slug: `d0d7fc8a_health_mcp`; DNS vervangt underscores
+door streepjes. Verwachte interne URL: **http://d0d7fc8a-health-mcp:8765/mcp**.
+Controleer altijd de actuele slug-prefix in de HA UI en de echte Supervisor-hostname.
+Een andere repository-URL/branch kan een andere prefix geven.
 
-De repositoryvariant verwacht slug `d0d7fc8a_health_mcp`; controleer bij een latere
-installatie de actuele slug-prefix in de HA UI en de echte Supervisor-hostname.
-Deze voorbereide branch is niet gepusht; de Health-add-on staat niet in remote main.
-Geen bestaande MCPHub-connector of grant is gewijzigd.
+`http://local-health-mcp:8765/mcp` hoort alleen bij de al geïnstalleerde lokale
+RPi4-testvariant (`local_health_mcp`), niet bij de RPi5-repository-installatie.
+MCPHub gebruikt Authorization: Bearer <eigen mcp_token>, niet het DB-wachtwoord.
+De Health-branch is nog niet gepusht; er is alleen een lokaal PR-concept. Geen
+remote PR, merge, connector of grant gemaakt in deze releasevoorbereiding.
+
+## Same-host DB-context en native bewijsgrens
+
+De gebruiker heeft `core-mariadb` opgegeven als DB-host op RPi5. Health MCP op diezelfde
+HAOS-host gebruikt de lokale container-DNS-context van MariaDB en vermijdt daarmee
+de cross-host container-DNS-beperking van een RPi4-client. Dit is een andere topologie,
+geen bewijs dat DNS/TLS/CA/auth/schema of SELECT-rechten op RPi5 correct zijn.
+De eerdere RPi4-probe gaf na 3934 ms alleen loopdata_read_failed; die generieke fout
+bewijst op zichzelf niet dat DNS de oorzaak was. Er is nu geen nieuwe DB-call gedaan.
 
 ## Offline verificatie en dependencies
 
@@ -124,8 +146,16 @@ datagrams, bind en listen met mocks plus een onverwijderbare proces-audit hook.
 De 17 upstream LoopData-regressiemethodes zijn behouden; de packagingtest gebruikt
 nu standalone opties. De twee tools worden 1-op-1 tegen een uit de ongewijzigde
 upstreammodule gegenereerde baseline vergeleken; providerbytes worden geverifieerd.
-Zie VALIDATION.md voor resultaten. Er is niets gedownload/geïnstalleerd of native gebouwd.
+VALIDATION.md bewaart het oorspronkelijke d701ae0-offlinebewijs. Voor deze drie
+documentatiewijzigingen is alleen git diff --check uitgevoerd; geen suite herhaald.
 
-Nog uit te voeren onder aparte scope: native DB-connectiviteit/auth/SELECT-rechten,
-TLS/CA-validatie, dekkings- en datumfilterchecks op de echte instance, HAOS-netwerk/
-Ingress/back-upchecks en aarch64 imagebuild. Er is geen offline ARM-buildbewijs.
+Actueel hergebruikt bewijs: 60 offline tests + Node en Carbon-bronreview PASS.
+Native RPi4 ARM64 build/install geslaagd, versie 0.1.0-alpha.1 gestart met
+HEALTH_MCP stage=http code=ready; verse remote 2/2 Health-contractmatch PASS.
+Eén minimale RPi4 DB-read faalde na 3,9s met loopdata_read_failed; dus geen succesvolle
+native DB-validatie. Geen live gegevens of credentials in bewijs opgenomen.
+
+RPi5 is niet fysiek getest. Native DB/TLS/auth/schema/SELECT-validatie op RPi5,
+HAOS-back-upuitsluiting en offline ARM-reproduceerbaarheid blijven onbewezen.
+Readiness is HTTP-readiness, geen DB-bewijs. Geen nieuwe build/install/DB-call of
+publicatie uitgevoerd tijdens deze lokale RPi5-documentatievoorbereiding.
