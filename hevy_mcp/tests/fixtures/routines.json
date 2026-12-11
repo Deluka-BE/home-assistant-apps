@@ -1,0 +1,31 @@
+{
+  "routines": [
+    {
+      "id": "routine-a", "title": "Routine A", "folder_id": null, "notes": null, "updated_at": "2026-01-01T00:00:00Z", "created_at": "2025-01-01T00:00:00Z",
+      "exercises": [
+        {"index": 0, "title": "Squat", "exercise_template_id": "SQUAT", "superset_id": null, "rest_seconds": 120, "notes": null,
+         "sets": [{"index": 0, "type": "normal", "weight_kg": 100, "reps": 5, "rep_range": null, "distance_meters": null, "duration_seconds": null, "rpe": null, "custom_metric": null}]},
+        {"index": 1, "title": "A only", "exercise_template_id": "AONLY", "superset_id": null, "rest_seconds": 60, "notes": null,
+         "sets": [{"index": 0, "type": "normal", "weight_kg": 20, "reps": 8, "rep_range": null, "distance_meters": null, "duration_seconds": null, "rpe": null, "custom_metric": null}]}
+      ]
+    },
+    {
+      "id": "routine-b", "title": "Routine B", "folder_id": null, "notes": null, "updated_at": "2026-01-01T00:00:00Z", "created_at": "2025-01-01T00:00:00Z",
+      "exercises": [
+        {"index": 0, "title": "Bench", "exercise_template_id": "BENCH", "superset_id": null, "rest_seconds": 90, "notes": null,
+         "sets": [{"index": 0, "type": "normal", "weight_kg": 70, "reps": 6, "rep_range": null, "distance_meters": null, "duration_seconds": null, "rpe": null, "custom_metric": null}]}
+      ]
+    },
+    {
+      "id": "full", "title": "Full Workout", "folder_id": null, "notes": "Keep this note", "updated_at": "2026-01-01T00:00:00Z", "created_at": "2025-01-01T00:00:00Z",
+      "exercises": [
+        {"index": 0, "title": "Bench", "exercise_template_id": "BENCH", "superset_id": null, "rest_seconds": 180, "notes": "Keep exercise note",
+         "sets": [{"index": 0, "type": "normal", "weight_kg": 60, "reps": 8, "rep_range": null, "distance_meters": null, "duration_seconds": null, "rpe": null, "custom_metric": null}]},
+        {"index": 1, "title": "Squat", "exercise_template_id": "SQUAT", "superset_id": null, "rest_seconds": 150, "notes": null,
+         "sets": [{"index": 0, "type": "normal", "weight_kg": 90, "reps": 5, "rep_range": null, "distance_meters": null, "duration_seconds": null, "rpe": null, "custom_metric": null}]},
+        {"index": 2, "title": "Full only", "exercise_template_id": "FULLONLY", "superset_id": null, "rest_seconds": 60, "notes": null,
+         "sets": [{"index": 0, "type": "normal", "weight_kg": 10, "reps": 12, "rep_range": null, "distance_meters": null, "duration_seconds": null, "rpe": null, "custom_metric": null}]}
+      ]
+    }
+  ]
+}
