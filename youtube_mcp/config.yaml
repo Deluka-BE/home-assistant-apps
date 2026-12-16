@@ -1,0 +1,29 @@
+name: YouTube MCP
+slug: youtube_mcp
+version: "0.2.1"
+description: Local YouTube tools and Takeout analysis for MCPHub
+arch: [aarch64]
+startup: application
+boot: manual
+init: true
+host_network: false
+hassio_api: true
+ingress: true
+ingress_port: 8099
+panel_admin: true
+panel_title: YouTube MCP
+panel_icon: mdi:youtube
+ports:
+  8765/tcp: null
+ports_description:
+  8765/tcp: Internal Streamable HTTP only
+map:
+  - ssl:ro
+backup_exclude:
+  - accounts
+  - accounts/*
+  - private
+  - private/*
+  - options.json
+options: {}
+schema: {}
