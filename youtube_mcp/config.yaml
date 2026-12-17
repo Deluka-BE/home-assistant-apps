@@ -1,6 +1,6 @@
 name: YouTube MCP
 slug: youtube_mcp
-version: "0.2.1"
+version: "0.2.2"
 description: Local YouTube tools and Takeout analysis for MCPHub
 arch: [aarch64]
 startup: application

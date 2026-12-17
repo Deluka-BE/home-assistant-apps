@@ -1,4 +1,5 @@
 """Private persistent stores and project-wide transactionally reserved quota."""
+import hashlib
 import math
 import os
 import sqlite3
@@ -29,10 +30,16 @@ CREATE TABLE IF NOT EXISTS tombstones(account TEXT PRIMARY KEY, revoked REAL, de
 CREATE TABLE IF NOT EXISTS managed_operations(
     principal TEXT, channel TEXT, operation_key TEXT, input_digest TEXT NOT NULL,
     account TEXT NOT NULL, accepted REAL NOT NULL, plan TEXT UNIQUE, result TEXT, playlist_id TEXT,
+    append_key TEXT, append_reserved INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY(principal,channel,operation_key));
 CREATE INDEX IF NOT EXISTS managed_operations_account ON managed_operations(account);
 CREATE TABLE IF NOT EXISTS managed_clock(singleton INTEGER PRIMARY KEY CHECK(singleton=1), latest REAL NOT NULL);
 """
+
+
+def append_scope(channel, account, playlist_id, video_id):
+    digest = hashlib.sha256(canonical([account, playlist_id, video_id]).encode()).hexdigest()
+    return PLAYLIST_APPEND, channel, digest
 
 
 def private_directory(path):
@@ -51,6 +58,13 @@ class Store:
         self.budgets = {"search": search_budget, "units": unit_budget}
         with self.transaction() as db:
             db.executescript(SCHEMA)
+            db.execute("BEGIN IMMEDIATE")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(managed_operations)")}
+            if "append_key" not in columns:
+                db.execute("ALTER TABLE managed_operations ADD COLUMN append_key TEXT")
+            if "append_reserved" not in columns:
+                db.execute("ALTER TABLE managed_operations ADD COLUMN append_reserved INTEGER NOT NULL DEFAULT 0")
+            self._link_combined_append(db)
             # A process interrupted after recording an attempted write cannot safely repeat it.
             db.execute("UPDATE journal SET state='uncertain' WHERE state='sending'")
             db.execute("""UPDATE plans SET progress=(SELECT COUNT(*) FROM journal
@@ -63,6 +77,9 @@ class Store:
                        AND id IN (SELECT plan FROM managed_operations)""")
             db.execute("""UPDATE managed_operations SET result=? WHERE result IS NULL AND plan IS NULL""",
                        (canonical({"status": "stopped", "reason": "operation_interrupted"}),))
+            db.execute("""UPDATE managed_operations SET append_reserved=0 WHERE playlist_id IS NULL
+                       AND append_reserved=1 AND (result IS NOT NULL OR plan IN
+                       (SELECT id FROM plans WHERE status IN ('stopped','uncertain','completed')))""")
         self.path.chmod(0o600)
 
     @contextmanager
@@ -93,7 +110,7 @@ class Store:
             raise Problem("automation_clock_rollback")
         db.execute("INSERT OR REPLACE INTO managed_clock VALUES(1,?)", (now,))
 
-    def claim_managed(self, scope, digest, account, issued, *, enabled):
+    def claim_managed(self, scope, digest, account, issued, *, enabled, playlist_id=None):
         fixed_operation = scope[0] in {PLAYLIST_ONCE, PLAYLIST_APPEND}
         with self.transaction() as db:
             now = self.now()
@@ -102,32 +119,100 @@ class Store:
                               FROM managed_operations WHERE principal=? AND channel=? AND operation_key=?""",
                              scope).fetchone()
             if row:
-                previous, owner, accepted, plan, result, playlist_id = row
+                previous, owner, accepted, plan, result, recorded_id = row
                 if not fixed_operation and now >= accepted + CACHE_TTL:
                     raise Problem("operation_key_expired")
                 if previous != digest:
                     raise Problem("operation_key_conflict")
                 if owner != account:
                     raise Problem("managed_target_changed")
-                return plan, decode(result) if result is not None else None, playlist_id
+                if playlist_id is not None and recorded_id is None:
+                    db.execute("""UPDATE managed_operations SET playlist_id=? WHERE
+                               principal=? AND channel=? AND operation_key=?""", (playlist_id, *scope))
+                return plan, decode(result) if result is not None else None, recorded_id
+            if scope[0] == PLAYLIST_APPEND:
+                confirmed = self._combined_append_receipt(db, scope, account)
+                if confirmed:
+                    plan, result, recorded_id = confirmed
+                    return plan, decode(result), recorded_id
             if not fixed_operation and not 0 <= now - issued < OPERATION_ADMISSION:
                 raise Problem("operation_key_expired")
             if not enabled:
                 raise Problem("writes_disabled")
-            if db.execute("SELECT COUNT(*) FROM managed_operations").fetchone()[0] >= MAX_MANAGED_OPERATIONS:
+            if scope[0] == PLAYLIST_APPEND:
+                # Exchange the exact combined operation's reservation for this append row.
+                db.execute("""UPDATE managed_operations SET append_reserved=0 WHERE principal=?
+                           AND channel=? AND append_key=? AND account=? AND append_reserved=1""",
+                           (PLAYLIST_ONCE, scope[1], scope[2], account))
+            reserve = int(scope[0] == PLAYLIST_ONCE)
+            occupied = db.execute("SELECT COUNT(*) + coalesce(SUM(append_reserved),0) FROM managed_operations")
+            if occupied.fetchone()[0] + 1 + reserve > MAX_MANAGED_OPERATIONS:
                 raise Problem("managed_operation_limit")
-            db.execute("""INSERT INTO managed_operations(principal,channel,operation_key,input_digest,account,accepted)
-                       VALUES(?,?,?,?,?,?)""", (*scope, digest, account, now))
+            db.execute("""INSERT INTO managed_operations
+                       (principal,channel,operation_key,input_digest,account,accepted,playlist_id,append_reserved)
+                       VALUES(?,?,?,?,?,?,?,?)""", (*scope, digest, account, now, playlist_id, reserve))
             return None
+
+    @staticmethod
+    def _link_combined_append(db, plan_id=None):
+        # Older stores still have the video ID in the bound plan until it expires.
+        rows = db.execute("""SELECT op.rowid,op.channel,op.account,op.playlist_id,
+                                    json_extract(p.data,'$.steps[1].video_id')
+                             FROM managed_operations AS op JOIN plans AS p ON p.id=op.plan AND p.account=op.account
+                             WHERE op.principal=? AND op.playlist_id IS NOT NULL AND op.append_key IS NULL
+                             AND op.plan=coalesce(?,op.plan)
+                             AND json_extract(p.data,'$.channel_id')=op.channel
+                             AND json_extract(p.data,'$.authority[2]')=op.operation_key
+                             AND json_type(p.data,'$.steps[1].video_id')='text'""", (PLAYLIST_ONCE, plan_id)).fetchall()
+        for row_id, channel, account, playlist_id, video_id in rows:
+            kind, _, key = append_scope(channel, account, playlist_id, video_id)
+            db.execute("""UPDATE managed_operations SET append_key=?, append_reserved=CASE WHEN EXISTS (
+                       SELECT 1 FROM managed_operations WHERE principal=? AND channel=? AND operation_key=?
+                       AND account=?) THEN 0 ELSE append_reserved END WHERE rowid=?""",
+                       (key, kind, channel, key, account, row_id))
+
+    def record_created_playlist(self, db, plan_id, playlist_id):
+        db.execute("UPDATE managed_operations SET playlist_id=? WHERE plan=?", (playlist_id, plan_id))
+        self._link_combined_append(db, plan_id)
 
     def playlist_once_record(self, scope):
         with self.transaction() as db:
-            return db.execute("""SELECT playlist_id, result FROM managed_operations
+            return db.execute("""SELECT playlist_id, result, plan, append_key FROM managed_operations
                                  WHERE principal=? AND channel=? AND operation_key=?""", scope).fetchone()
+
+    @staticmethod
+    def _combined_append_receipt(db, scope, account):
+        return db.execute("""SELECT plan,result,playlist_id FROM managed_operations WHERE principal=?
+                          AND channel=? AND append_key=? AND account=?
+                          AND json_extract(result,'$.status') IN ('append_observed','verified')""",
+                          (PLAYLIST_ONCE, scope[1], scope[2], account)).fetchone()
+
+    def append_recorded(self, scope, account):
+        with self.transaction() as db:
+            row = db.execute("""SELECT 1 FROM managed_operations
+                             WHERE principal=? AND channel=? AND operation_key=? AND account=?""",
+                             (*scope, account)).fetchone()
+            return bool(row or self._combined_append_receipt(db, scope, account))
+
+    def record_playlist_once_evidence(self, scope, account, playlist_id, video_id, *, verified=False):
+        append_key = append_scope(scope[1], account, playlist_id, video_id)[2]
+        result = canonical({"status": "verified" if verified else "append_observed"})
+        with self.transaction() as db:
+            # The combined row also serves as the append receipt under its exact append key.
+            updated = db.execute("""UPDATE managed_operations SET
+                                 result=CASE WHEN json_extract(result,'$.status')='verified' THEN result ELSE ? END,
+                                 append_key=?,append_reserved=0
+                                 WHERE principal=? AND channel=? AND operation_key=? AND account=?
+                                 AND playlist_id=? AND (append_key IS NULL OR append_key=?)""",
+                                 (result, append_key, *scope, account, playlist_id, append_key))
+            if updated.rowcount != 1:
+                raise Problem("managed_operation_unavailable")
 
     def finish_managed(self, scope, result):
         with self.transaction() as db:
-            db.execute("""UPDATE managed_operations SET result=? WHERE result IS NULL
+            db.execute("""UPDATE managed_operations SET result=?,
+                       append_reserved=CASE WHEN playlist_id IS NULL THEN 0 ELSE append_reserved END
+                       WHERE result IS NULL
                        AND principal=? AND channel=? AND operation_key=?""", (canonical(result), *scope))
             stored = db.execute("""SELECT result FROM managed_operations
                                 WHERE principal=? AND channel=? AND operation_key=?""", scope).fetchone()
@@ -170,7 +255,8 @@ class Store:
             db.execute("INSERT OR IGNORE INTO tombstones VALUES(?,?,?)",
                        (account, now, now + (30 if external else 7) * 86400))
             db.execute("DELETE FROM cache WHERE account=?", (account,))
-            db.execute("""UPDATE managed_operations SET plan=NULL,playlist_id=NULL,result=? WHERE account=?""",
+            db.execute("""UPDATE managed_operations SET plan=NULL,playlist_id=NULL,append_key=NULL,
+                       append_reserved=0,result=? WHERE account=?""",
                        (canonical({"status": "stopped", "reason": "managed_grant_unavailable"}), account))
             affected = "SELECT id FROM plans WHERE account=? UNION SELECT plan FROM plan_sources WHERE account=?"
             for table, field in (("journal", "plan"), ("plans", "id")):
@@ -199,20 +285,44 @@ class Store:
 
     def purge(self):
         with self.transaction() as db:
-            db.execute("DELETE FROM cache WHERE fetched <= ?", (self.now()-CACHE_TTL,))
-            db.execute("DELETE FROM journal WHERE plan IN (SELECT id FROM plans WHERE expires <= ?)",
-                       (self.now()-CACHE_TTL,))
-            db.execute("DELETE FROM plan_sources WHERE plan IN (SELECT id FROM plans WHERE expires <= ?)",
-                       (self.now()-CACHE_TTL,))
             now = self.now()
+            cutoff = now - CACHE_TTL
+            db.execute("DELETE FROM cache WHERE fetched <= ?", (cutoff,))
+            # Keep authoritative step states for interrupted combined operations
+            # before dropping the plan and journal that contain them.
+            db.execute("""UPDATE managed_operations SET result=(
+                         SELECT json_object('status',
+                             CASE WHEN p.status IN ('stopped','completed','uncertain')
+                                  THEN p.status ELSE 'uncertain' END,
+                             'operations', json_array(
+                                 json_object('step', 0, 'status', CASE created.state WHEN 'sending' THEN 'uncertain'
+                                             ELSE coalesce(created.state, 'not_run') END),
+                                 json_object('step', 1, 'status', CASE appended.state WHEN 'sending' THEN 'uncertain'
+                                             ELSE coalesce(appended.state, 'not_run') END)))
+                         FROM plans AS p
+                         LEFT JOIN journal AS created ON created.plan=p.id AND created.step=0
+                         LEFT JOIN journal AS appended ON appended.plan=p.id AND appended.step=1
+                         WHERE p.id=managed_operations.plan)
+                         WHERE principal=? AND playlist_id IS NOT NULL AND result IS NULL
+                         AND plan IN (SELECT id FROM plans WHERE expires <= ?)""", (PLAYLIST_ONCE, cutoff))
+            db.execute("DELETE FROM journal WHERE plan IN (SELECT id FROM plans WHERE expires <= ?)",
+                       (cutoff,))
+            db.execute("DELETE FROM plan_sources WHERE plan IN (SELECT id FROM plans WHERE expires <= ?)",
+                       (cutoff,))
+            db.execute("""UPDATE managed_operations SET append_reserved=0 WHERE playlist_id IS NULL
+                       AND append_reserved=1 AND plan IN (SELECT id FROM plans WHERE expires <= ?)""", (cutoff,))
             if db.execute("SELECT 1 FROM managed_clock WHERE singleton=1").fetchone():
                 try:
                     self._managed_clock(db, now)
                 except Problem:
                     pass
                 else:
-                    db.execute("""DELETE FROM managed_operations WHERE principal <> 'playlist_once' AND accepted <= ? AND
+                    db.execute("""DELETE FROM managed_operations AS op WHERE principal <> ? AND accepted <= ?
+                               AND NOT (principal = ? AND EXISTS (
+                                   SELECT 1 FROM managed_operations AS combined
+                                   WHERE combined.principal=? AND combined.account=op.account
+                                   AND combined.channel=op.channel AND combined.append_key=op.operation_key)) AND
                                (result IS NOT NULL OR plan IN
                                 (SELECT id FROM plans WHERE status IN ('completed','stopped','uncertain')))""",
-                               (now - CACHE_TTL,))
-            db.execute("DELETE FROM plans WHERE expires <= ?", (self.now()-CACHE_TTL,))
+                               (PLAYLIST_ONCE, cutoff, PLAYLIST_APPEND, PLAYLIST_ONCE))
+            db.execute("DELETE FROM plans WHERE expires <= ?", (cutoff,))
