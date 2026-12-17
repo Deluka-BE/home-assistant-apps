@@ -6,7 +6,7 @@ import secrets
 from dataclasses import dataclass
 
 from .core import Problem, canonical, decode, identifier, text
-from .store import PLAYLIST_APPEND, PLAYLIST_ONCE
+from .store import PLAYLIST_ONCE, append_scope
 
 DESTRUCTIVE = frozenset({"remove_video_from_playlist", "unsubscribe_channel"})
 ADDING = frozenset({"create_playlist", "add_video_to_playlist", "subscribe_channel"})
@@ -154,9 +154,27 @@ class Plans:
                 raise Problem("channel_mismatch")
             prior = self.store.playlist_once_record(scope)
             if prior and prior[0]:
-                receipt = decode(prior[1]) if prior[1] else {}
-                return self._verify_once(token, principal.channel, title, video_id, prior[0],
-                                         uncertainty=receipt.get("status") != "completed")
+                playlist_id, serialized, plan_id, append_key = prior
+                try:
+                    receipt = decode(serialized) if serialized else self.preview(plan_id, authority=scope)
+                except Problem as exc:
+                    if exc.code != "plan_not_found":
+                        raise
+                    receipt = {}
+                states = [op["status"] for op in receipt.get("operations", [])]
+                if (not dry_run and append_key == append_scope(principal.channel, account, playlist_id, video_id)[2]
+                        and receipt.get("status") in {"stopped", "uncertain"}
+                        and len(states) == 2 and states[0] in {"applied", "uncertain"}
+                        and states[1] == "not_run"):
+                    # The original plan never reached the video send.
+                    # Use the persistent append claim to guard the recovery insert.
+                    append = self.append_private_video(principal, playlist_id, video_id, dry_run=False, title=title,
+                                                       combined_scope=scope)
+                    if append["status"] in {"stopped", "uncertain"}:
+                        return {"status": append["status"], "reason": append["reason"]}
+                return self._verify_registered_playlist(scope, account, token, title, video_id, playlist_id,
+                                                        uncertainty=receipt.get("status") not in {"completed", "verified"},
+                                                        dry_run=dry_run)
             _, matching = self._batch_titles(token, principal.channel, title)
             if matching:
                 if len(matching) != 1:
@@ -180,15 +198,15 @@ class Plans:
             created = result.get("created_playlist_id")
             if result["status"] == "completed":
                 if created:
-                    return self._verify_once(token, principal.channel, title, video_id, created, uncertainty=True)
+                    return self._verify_registered_playlist(scope, account, token, title, video_id, created,
+                                                            uncertainty=True)
                 return {"status": "uncertain", "reason": "playlist_outcome_unverified"}
             return {key: result[key] for key in ("status", "reason", "progress", "operations") if key in result}
 
-    def append_private_video(self, principal, playlist_id, video_id, *, dry_run):
+    def append_private_video(self, principal, playlist_id, video_id, *, dry_run, title=None, combined_scope=None):
         playlist_id, video_id = identifier(playlist_id), identifier(video_id)
         account = self._paired_target(principal)
-        digest = hashlib.sha256(canonical([account, playlist_id, video_id]).encode()).hexdigest()
-        scope = (PLAYLIST_APPEND, principal.channel, digest)
+        scope = append_scope(principal.channel, account, playlist_id, video_id)
         with self.accounts.guard(account):
             target = self.target(account)
             if target["channel_id"] != principal.channel:
@@ -196,17 +214,22 @@ class Plans:
             token = self.accounts.token(account)
             if self.accounts.channel(token) != principal.channel:
                 raise Problem("channel_mismatch")
-            before = self._ordered_playlist(token, playlist_id, principal.channel)
+            before = self._ordered_playlist(token, playlist_id, principal.channel, title=title)
+            if title is not None and before not in ([], [video_id]):
+                raise Problem("playlist_contents_conflict")
             receipt = {"playlist_id": playlist_id, "video_id": video_id, "privacy": "private",
                        "channel_id": principal.channel, "url": f"https://www.youtube.com/playlist?list={playlist_id}"}
             if video_id in before:
+                if combined_scope is not None and not dry_run:
+                    self.store.record_playlist_once_evidence(combined_scope, account, playlist_id, video_id)
                 return {**receipt, "status": "already_present", "position": before.index(video_id)}
-            if self.store.playlist_once_record(scope):
+            if title is None and self.store.append_recorded(scope, account):
                 return {**receipt, "status": "uncertain", "reason": "append_outcome_unverified"}
             position = len(before)
             if dry_run:
                 return {**receipt, "status": "preview", "position": position}
-            if self.store.claim_managed(scope, digest, account, None, enabled=self.managed_writes):
+            if self.store.claim_managed(scope, scope[2], account, None, enabled=self.managed_writes,
+                                        playlist_id=playlist_id):
                 return {**receipt, "status": "uncertain", "reason": "append_outcome_unverified"}
             self.store.invalidate_playlist_items(account, playlist_id)
             body = {"snippet": {"playlistId": playlist_id, "position": position,
@@ -217,15 +240,18 @@ class Plans:
                 if not exc.ambiguous:
                     return self.store.finish_managed(scope, {**receipt, "status": "stopped", "reason": exc.code})
             try:
-                after = self._ordered_playlist(token, playlist_id, principal.channel)
+                after = self._ordered_playlist(token, playlist_id, principal.channel, title=title)
             except Problem:
                 after = None
             result = ({**receipt, "status": "appended", "position": position} if after == [*before, video_id] else
                       {**receipt, "status": "uncertain", "reason": "append_outcome_unverified"})
             return self.store.finish_managed(scope, result)
 
-    def _ordered_playlist(self, token, playlist_id, channel):
-        self._owned_playlist(token, playlist_id, channel, private=True)
+    def _ordered_playlist(self, token, playlist_id, channel, *, title=None):
+        self._owned_playlist(token, playlist_id, channel, private=True, title=title,
+                             wait_visible=title is not None)
+        if title is not None:
+            return self._playlist_entries(token, playlist_id)
         page = self.google.pages("playlistItems", token, {"part": "contentDetails", "playlistId": playlist_id},
                                  limit=5000, max_pages=100, strict_cursor=True)
         if page["next_page"]:
@@ -238,12 +264,21 @@ class Plans:
             entries.append(identifier(content.get("videoId")))
         return entries
 
-    def _verify_once(self, token, channel, title, video_id, playlist_id, *, uncertainty):
+    def _verify_once(self, token, channel, title, video_id, playlist_id, *, uncertainty, registered=False):
         try:
-            return self._verify_one(token, channel, title, video_id, playlist_id)
+            return self._verify_one(token, channel, title, video_id, playlist_id, registered=registered)
         except Problem as exc:
-            status = "uncertain" if uncertainty or exc.code == "target_resource_not_owned" else "stopped"
+            refused = exc.code in {"target_resource_not_owned", "playlist_private_required", "playlist_title_mismatch"}
+            status = "uncertain" if not refused and (uncertainty or exc.ambiguous) else "stopped"
             return {"status": status, "reason": exc.code}
+
+    def _verify_registered_playlist(self, scope, account, token, title, video_id, playlist_id, *,
+                                    uncertainty, dry_run=False):
+        result = self._verify_once(token, scope[1], title, video_id, playlist_id,
+                                   uncertainty=uncertainty, registered=True)
+        if result["status"] == "verified" and not dry_run:
+            self.store.record_playlist_once_evidence(scope, account, playlist_id, video_id, verified=True)
+        return result
 
     def _playlist_entries(self, token, playlist_id):
         page = self.google.pages("playlistItems", token, {"part": "snippet,contentDetails",
@@ -259,9 +294,12 @@ class Plans:
             entries.append(identifier(content.get("videoId")))
         return entries
 
-    def _verify_one(self, token, channel, title, video_id, playlist_id):
-        self._owned_playlist(token, playlist_id, channel, private=True, title=title)
-        if self._playlist_entries(token, playlist_id) != [video_id]:
+    def _verify_one(self, token, channel, title, video_id, playlist_id, *, registered):
+        self._owned_playlist(token, playlist_id, channel, private=True, title=title, wait_visible=True)
+        entries = self._playlist_entries(token, playlist_id)
+        if registered and not entries:
+            raise Problem("playlist_outcome_unverified", ambiguous=True)
+        if entries != [video_id]:
             raise Problem("playlist_contents_conflict")
         return {"status": "verified", "playlist_id": playlist_id, "channel_id": channel,
                 "title": title, "privacy": "private", "video_ids": [video_id],
@@ -420,18 +458,28 @@ class Plans:
             confirmed_playlist_id = None
             for index, step in enumerate(plan["steps"]):
                 sending = False
+                video_present = False
+                combined_append = scoped and index == 1
+                required_title = plan["steps"][0]["title"] if combined_append else None
                 try:
                     token = self.accounts.token(account)
                     self._check(plan, self.target(account), digest)
+                    if combined_append and self.accounts.channel(token) != target["channel_id"]:
+                        raise Problem("channel_mismatch")
                     if batch and index == 0:
                         self._check_batch_videos(token, plan["steps"])
                     if "playlist_from" in step:
                         step = {**step, "playlist_id": outputs[step["playlist_from"]]}
-                        if authority is not None and authority[0] == PLAYLIST_ONCE:
+                        if combined_append:
                             self._owned_playlist(token, step["playlist_id"], target["channel_id"],
-                                                 private=True, title=plan["steps"][0]["title"])
-                            if self._playlist_entries(token, step["playlist_id"]):
+                                                 private=True, title=required_title, wait_visible=True)
+                            entries = self._playlist_entries(token, step["playlist_id"])
+                            if entries not in ([], [step["video_id"]]):
                                 raise Problem("playlist_contents_conflict")
+                            video_present = bool(entries)
+                            if video_present:
+                                self.store.record_playlist_once_evidence(authority, account, step["playlist_id"],
+                                                                         step["video_id"])
                     batch_create = batch and step["action"] == "create_playlist"
                     if batch_create:
                         if step["privacy"] != "private":
@@ -439,19 +487,32 @@ class Plans:
                         seen_playlists = self._unused_batch_title(token, target["channel_id"], step["title"])
                         prepared = {"part": "snippet,status"}, self._playlist_body(step)
                     else:
-                        prepared = self.prepare(step, token, target["channel_id"], private=batch)
-                    if self.accounts.channel(token) != target["channel_id"]:
+                        prepared = self.prepare(step, token, target["channel_id"], private=batch,
+                                                wait_visible=combined_append, title=required_title)
+                        if combined_append and prepared is None and not video_present:
+                            self.store.record_playlist_once_evidence(authority, account, step["playlist_id"],
+                                                                     step["video_id"])
+                    if not combined_append and self.accounts.channel(token) != target["channel_id"]:
                         raise Problem("channel_mismatch")
                     if batch:
                         self._check(plan, self.target(account), digest)
-                    if prepared is None or isinstance(prepared, str):
+                    if video_present or prepared is None or isinstance(prepared, str):
                         if isinstance(prepared, str):
                             outputs[index] = prepared
                         self._record(uid, index, "skipped")
                         continue
+                    video_scope = None
+                    if combined_append:
+                        playlist_id = step["playlist_id"]
+                        video_scope = append_scope(target["channel_id"], account, playlist_id, step["video_id"])
+                        if self.store.claim_managed(video_scope, video_scope[2], account, None,
+                                                    enabled=self.managed_writes, playlist_id=playlist_id):
+                            raise Problem("append_outcome_unverified", ambiguous=True)
                     self._record(uid, index, "sending")
                     sending = True
                     result = self.google.mutation(step["action"], token, *prepared)
+                    if video_scope is not None:
+                        self.store.finish_managed(video_scope, {"status": "applied"})
                     if step["action"] == "create_playlist":
                         try:
                             outputs[index] = identifier(result.get("id"))
@@ -460,23 +521,34 @@ class Plans:
                         if batch_create:
                             if outputs[index] in seen_playlists:
                                 raise Problem("provider_response_invalid", ambiguous=True)
+                            if scoped:
+                                self._record(uid, index, "sending", created_id=outputs[index])
                             try:
                                 self._owned_playlist(token, outputs[index], target["channel_id"],
-                                                     private=True, title=step["title"])
+                                                     private=True, title=step["title"], wait_visible=scoped)
                             except Problem as exc:
+                                if scoped and exc.code in {"target_resource_not_owned", "playlist_private_required",
+                                                           "playlist_title_mismatch"}:
+                                    raise
                                 raise Problem(exc.code, ambiguous=True) from None
                     created_id = outputs[index] if batch_create and authority is not None else None
                     self._record(uid, index, "applied", created_id=created_id)
                     if batch_create:
                         confirmed_playlist_id = outputs[index]
                 except Problem as exc:
-                    self._record(uid, index, "uncertain" if exc.ambiguous else "failed")
+                    state = "uncertain" if exc.ambiguous else "failed"
+                    if scoped and index == 1 and not sending:
+                        state = "not_run"
+                    self._record(uid, index, state)
                     self._finish(uid, "uncertain" if exc.ambiguous else "stopped")
                     if exc.code == "needs_auth" and authority is None:
                         raise
                     return self._execution_result(uid, confirmed_playlist_id, authority=authority, reason=exc.code)
                 except Exception:
-                    self._record(uid, index, "uncertain" if sending else "failed")
+                    state = "uncertain" if sending else "failed"
+                    if scoped and index == 1 and not sending:
+                        state = "not_run"
+                    self._record(uid, index, state)
                     self._finish(uid, "uncertain" if sending else "stopped")
                     return self._execution_result(uid, confirmed_playlist_id, authority=authority, reason="internal_error")
             self._finish(uid, "completed")
@@ -494,15 +566,26 @@ class Plans:
             if status in {"applied", "skipped"}:
                 db.execute("UPDATE plans SET progress=? WHERE id=?", (index+1,uid))
             if created_id is not None:
-                db.execute("UPDATE managed_operations SET playlist_id=? WHERE plan=?", (created_id, uid))
+                self.store.record_created_playlist(db, uid, created_id)
+            if index == 0 and status == "failed":
+                db.execute("UPDATE managed_operations SET append_reserved=0 WHERE plan=? AND append_reserved=1",
+                           (uid,))
 
     def _finish(self, uid, status):
         with self.store.transaction() as db:
             db.execute("UPDATE plans SET status=? WHERE id=?", (status,uid))
 
-    def _owned_playlist(self, token, playlist_id, channel, *, private=False, title=None):
-        data = self.google.get("playlists", token, {"part": "snippet,status", "id": playlist_id})
-        rows = self._rows(data)
+    def _owned_playlist(self, token, playlist_id, channel, *, private=False, title=None, wait_visible=False):
+        params = {"part": "snippet,status", "id": playlist_id}
+        rows = self._rows(self.google.get("playlists", token, params))
+        if wait_visible and not rows:
+            for delay in (0.25, 0.5):
+                self.google.sleep(delay)
+                rows = self._rows(self.google.get("playlists", token, params))
+                if rows:
+                    break
+            else:
+                raise Problem("playlist_visibility_unverified", ambiguous=True)
         if private and len(rows) > 1:
             raise Problem("provider_response_invalid")
         for row in rows:
@@ -562,7 +645,7 @@ class Plans:
         if set(found) != set(ids):
             raise Problem("batch_video_unavailable")
 
-    def prepare(self, step, token, channel, *, private=False):
+    def prepare(self, step, token, channel, *, private=False, wait_visible=False, title=None):
         name = step["action"]
         if name == "create_playlist":
             duplicate = self._find_playlist(token, step)
@@ -578,7 +661,7 @@ class Plans:
             return {"part": "snippet,status"}, {"id": step["playlist_id"], **body}
         if name in {"add_video_to_playlist", "remove_video_from_playlist"}:
             pid = step["playlist_id"]
-            self._owned_playlist(token, pid, channel, private=private)
+            self._owned_playlist(token, pid, channel, private=private, wait_visible=wait_visible, title=title)
             if name == "add_video_to_playlist":
                 response = self.google.get("playlistItems", token, {"part": "id", "playlistId": pid, "videoId": step["video_id"]})
                 if self._rows(response):
