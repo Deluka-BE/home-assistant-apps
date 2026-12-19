@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.6
 - Recognize an optional backup-first shutdown handler without claiming the host is off while its backup is queued.
 
 ## 0.1.5
