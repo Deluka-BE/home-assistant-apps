@@ -965,3 +965,29 @@ def test_user_cannot_inject_ssh_options(monkeypatch):
     monkeypatch.setattr(settings, "options", lambda: {"shed_ipv4": "192.168.99.33", "shed_ssh_user": "-F/tmp/other"})
     with pytest.raises(ValueError):
         settings.ssh_target()
+
+
+@pytest.mark.parametrize("return_code, output, expected", [
+    (0,b"backup_queued","backup_queued"),
+    (0,b"backup_already_pending","backup_already_pending"),
+    (0,b"worker_start_failed","worker_start_failed"),
+    (0,b"backup_disabled","backup_disabled"),
+    (0,b"accepted","uncertain_do_not_retry"),
+    (43,b"","uncertain_do_not_retry"),
+    (255,b"","uncertain_do_not_retry"),
+])
+def test_async_backup_queue_never_means_vm_is_off(monkeypatch, return_code, output, expected):
+    calls=[]
+    async def settled():
+        return Reply(host="online",vm="ready")
+    async def invoke(action):
+        calls.append(action)
+        if action=="poweroff-check":
+            return 0,b"backup-poweroff-approved"
+        return return_code,output
+    monkeypatch.setattr(status,"settled",settled)
+    monkeypatch.setattr(status,"invoke",invoke)
+    result=asyncio.run(status.shed_shutdown())
+    assert result.outcome==expected
+    assert result.vm!="off"
+    assert calls==["poweroff-check","poweroff"]

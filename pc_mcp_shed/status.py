@@ -145,10 +145,19 @@ async def shed_shutdown() -> Reply:
         if s.host != "online" or s.vm not in ("ready", "off"):
             s.outcome = "blocked_vm_not_ready"
             return s
-        if await invoke("poweroff-check") != (0, b"poweroff-approved"):
+        approval = await invoke("poweroff-check")
+        if approval not in ((0, b"poweroff-approved"), (0, b"backup-poweroff-approved")):
             s.outcome = "blocked_no_rights"
             return s
         rc, out = await invoke("poweroff")
+        if approval == (0, b"backup-poweroff-approved"):
+            # A queued or refused backup is not a shutdown and never triggers a retry.
+            async_outcomes = {b"backup_queued", b"backup_already_pending",
+                              b"backup_disabled", b"worker_start_failed"}
+            if rc == 0 and out in async_outcomes:
+                s.outcome = out.decode("ascii")
+                return s
+            return Reply(outcome="uncertain_do_not_retry")
         retried = False
         if rc == 43:
             s = await settled()
