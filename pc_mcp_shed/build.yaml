@@ -1,0 +1,2 @@
+build_from:
+  aarch64: docker.io/library/python:3.14.4-slim-bookworm

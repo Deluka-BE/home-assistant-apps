@@ -1,0 +1,163 @@
+import asyncio
+import socket
+from typing import Literal
+from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
+from pydantic import BaseModel
+from settings import power_allowed, ssh_target, wol_mac, wol_route
+
+class Reply(BaseModel):
+    host: Literal["online", "unknown"] = "unknown"
+    vm: Literal["ready", "starting", "off", "suspended", "unknown"] = "unknown"
+    outcome: str = "checked"
+
+app = FastMCP("PC MCP")
+lock = asyncio.Lock()
+
+async def invoke(action):
+    if action not in ("status", "poweroff-check", "poweroff"):
+        return 255, b""
+    try:
+        target = ssh_target()
+    except (ValueError, OSError):
+        return 255, b""
+    p = await asyncio.create_subprocess_exec(
+        "/usr/bin/ssh", "-F", "/dev/null", "-T",
+        "-oBatchMode=yes", "-oConnectTimeout=3", "-oIdentitiesOnly=yes",
+        "-oStrictHostKeyChecking=yes", "-oGlobalKnownHostsFile=/dev/null",
+        "-oUserKnownHostsFile=/data/known_hosts", "-oClearAllForwardings=yes",
+        "-oIdentityAgent=none", "-i", "/data/status_ed25519",
+        target, action, stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.DEVNULL,
+    )
+    try:
+        out, _ = await asyncio.wait_for(p.communicate(), 330 if action == "poweroff" else 24)
+        return p.returncode, out.strip()
+    except (TimeoutError, asyncio.CancelledError) as e:
+        if p.returncode is None:
+            try: p.kill()
+            except ProcessLookupError: pass
+        await p.wait()
+        if isinstance(e, asyncio.CancelledError): raise
+        return 255, b""
+
+async def status():
+    rc, out = await invoke("status")
+    if rc == 0:
+        try:
+            reply = Reply.model_validate_json(out)
+            if reply.host == "online" or reply.vm != "ready":
+                return reply
+        except ValueError:
+            pass
+    return Reply(outcome="unknown")
+
+@app.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def shed_status() -> Reply:
+    """Lees de status van de host en de VM. Wijzigt niets."""
+    return await status()
+
+WAKE_VERIFY_SECONDS = 45.0
+WAKE_POLL_SECONDS = 2.0
+WAKE_PROBE_SECONDS = 6.0
+
+
+def send_wake():
+    source_ip, broadcast_ip = wol_route()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        sock.bind((source_ip, 0))
+        sock.sendto(b"\xff" * 6 + wol_mac() * 16, (broadcast_ip, 9))
+
+
+async def verify_ready(initial, wake_sent):
+    clock = asyncio.get_running_loop()
+    deadline = clock.time() + WAKE_VERIFY_SECONDS
+    current = initial
+    last_online = initial if initial.host == "online" else None
+    while True:
+        if current.host == "online" and current.vm == "ready":
+            return Reply(
+                host="online",
+                vm="ready",
+                outcome="wake_verified_ready" if wake_sent else "already_ready",
+            )
+        remaining = deadline - clock.time()
+        if remaining <= 0:
+            break
+        try:
+            observed = await asyncio.wait_for(status(), min(remaining, WAKE_PROBE_SECONDS))
+            current = observed
+            if observed.host == "online":
+                last_online = observed
+        except TimeoutError:
+            current = Reply(outcome="unknown")
+        if current.host == "online" and current.vm == "ready":
+            continue
+        remaining = deadline - clock.time()
+        if remaining > 0:
+            await asyncio.sleep(min(remaining, WAKE_POLL_SECONDS))
+    if current.host == "online":
+        return Reply(host="online", vm=current.vm, outcome="host_online_vm_not_ready")
+    if last_online is not None:
+        return Reply(host="unknown", vm="unknown", outcome="host_last_online_now_unconfirmed")
+    return Reply(outcome="wake_sent_no_status_after_45s" if wake_sent else "status_not_verified")
+
+
+@app.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
+async def shed_start() -> Reply:
+    """Wek de Shed alleen op verzoek. Bevestig gereed pas als de Shed en de VM antwoorden."""
+    if not power_allowed("allow_wake"):
+        return Reply(outcome="wake_disabled")
+    async with lock:
+        try:
+            s = await asyncio.wait_for(status(), 4.0)
+        except TimeoutError:
+            s = Reply(outcome="unknown")
+        wake_sent = s.host != "online"
+        if wake_sent:
+            try:
+                send_wake()
+            except (OSError, ValueError):
+                return Reply(outcome="wake_route_unavailable")
+        return await verify_ready(s, wake_sent)
+
+
+async def settled():
+    s = await status()
+    for _ in range(3):
+        if s.vm != "starting":
+            break
+        await asyncio.sleep(5)
+        s = await status()
+    return s
+
+@app.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
+async def shed_shutdown() -> Reply:
+    """Op expliciet verzoek: eerst VM netjes uit, pas daarna de Shed."""
+    if not power_allowed("allow_shutdown"):
+        return Reply(outcome="shutdown_disabled")
+    async with lock:
+        s = await settled()
+        if s.host != "online" or s.vm not in ("ready", "off"):
+            s.outcome = "blocked_vm_not_ready"
+            return s
+        if await invoke("poweroff-check") != (0, b"poweroff-approved"):
+            s.outcome = "blocked_no_rights"
+            return s
+        rc, out = await invoke("poweroff")
+        retried = False
+        if rc == 43:
+            s = await settled()
+            if s.host != "online" or s.vm not in ("ready", "off"):
+                s.outcome = "blocked_vm_stop_failed"
+                return s
+            retried = True
+            rc, out = await invoke("poweroff")
+        if rc == 0 and out == b"accepted":
+            return Reply(vm="off", outcome="host_shutdown_requested_after_retry" if retried else "host_shutdown_requested")
+        return Reply(outcome={42:"blocked_helper_refused", 43:"blocked_vm_stop_failed_twice",
+                              44:"blocked_other_vm_running"}.get(rc,"uncertain_do_not_retry"))
+
+if __name__ == "__main__":
+    app.run(transport="stdio")
