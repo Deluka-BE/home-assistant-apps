@@ -1,6 +1,7 @@
 import asyncio
 import socket
 from typing import Literal
+from anyio import CancelScope
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel
@@ -37,7 +38,9 @@ async def invoke(action):
         if p.returncode is None:
             try: p.kill()
             except ProcessLookupError: pass
-        await p.wait()
+        # An AnyIO request scope can cancel each await during cleanup.
+        with CancelScope(shield=True):
+            await p.wait()
         if isinstance(e, asyncio.CancelledError): raise
         return 255, b""
 
