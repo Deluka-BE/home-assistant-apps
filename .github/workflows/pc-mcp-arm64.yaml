@@ -1,0 +1,27 @@
+name: PC MCP ARM64
+on:
+  push:
+    branches: [main, 'pc-mcp-catalog-*']
+    paths: ['pc_mcp_shed/**', '.github/workflows/pc-mcp-arm64.yaml']
+  pull_request:
+    paths: ['pc_mcp_shed/**', '.github/workflows/pc-mcp-arm64.yaml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native ARM64 add-on
+        run: docker build --platform linux/arm64 -t pc-mcp-test pc_mcp_shed
+      - name: Build test image using the add-on runtime
+        run: |
+          docker build -t pc-mcp-tests - <<'DOCKER'
+          FROM pc-mcp-test
+          RUN python -m pip install --no-cache-dir pytest==9.2.0
+          DOCKER
+      - name: Run offline tests and verify dependencies
+        run: |
+          docker run --rm --network none --entrypoint python pc-mcp-test -m pip check
+          docker run --rm --network none -v "$PWD/pc_mcp_shed/tests:/opt/tests:ro" --entrypoint python pc-mcp-tests -m pytest -p no:cacheprovider -q /opt/tests
