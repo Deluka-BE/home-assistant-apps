@@ -1,0 +1,43 @@
+name: Publish PC MCP 0.1.7
+on:
+  push:
+    branches: [pc-mcp-publish-v0.1.7]
+    paths: ['.github/workflows/publish-pc-mcp-0.1.7.yaml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Deluka-BE/home-assistant-apps
+      RELEASE_SHA: eb7b473d99058549e0b65fe3037d42acb3816cb5
+      RELEASE_TAG: pc-mcp-v0.1.7
+    steps:
+      - name: Confirm the validated main commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/branches/main" --jq '.commit.sha')" = "$RELEASE_SHA"
+          test "$(gh api "repos/$GH_REPO/actions/runs/51078885241" --jq '.head_sha + ":" + .conclusion')" = "$RELEASE_SHA:success"
+          gh api "repos/$GH_REPO/contents/pc_mcp_shed/config.yaml?ref=$RELEASE_SHA" --jq .content | base64 -d | grep -Fx 'version: "0.1.7"'
+      - name: Publish and verify the immutable release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to replace it.' >&2
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" --target "$RELEASE_SHA" --draft \
+            --title 'PC MCP 0.1.7' --notes-file - <<'NOTES'
+          - Add device management in Home Assistant and read-only PC and VM status through MCPHub.
+          - Add MCPHub connection diagnostics and migrate existing Shed and hub settings to private app storage.
+          - Keep sleep, hibernate, restart, VM pause and resume disabled in the production build.
+          NOTES
+          gh release edit "$RELEASE_TAG" --draft=false
+          test "$(gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" --jq '.immutable and (.draft | not) and (.prerelease | not)')" = true
+          test "$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq .sha)" = "$RELEASE_SHA"
+          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" --jq .html_url
