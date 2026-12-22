@@ -13,27 +13,36 @@ HA_INTERNAL = ipaddress.IPv4Network("172.30.0.0/16")
 
 def shed_ip(cfg=None):
     if cfg is None:
-        cfg = options()
+        cfg = shed_options()
     address = ipaddress.IPv4Address((cfg.get("shed_ipv4") or "").strip())
     if not any(address in net for net in LAN) or address in HA_INTERNAL:
         raise ValueError("Host must have a private LAN IPv4 address")
     return str(address)
 
-def ssh_target():
-    cfg = options()
+def ssh_target(cfg=None):
+    if cfg is None:
+        cfg = shed_options()
     user = (cfg.get("shed_ssh_user") or "").strip()
     if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", user):
         raise ValueError("Invalid SSH user")
     return f"{user}@{shed_ip(cfg)}"
 
 def power_allowed(operation):
+    from devices import Registry
+
     try:
-        return options().get(operation) is True
+        legacy = options()
+        registry = Registry(DATA / "pc-mcp" / "devices.json")
+        if operation in legacy:
+            return legacy[operation] is True and registry.shed_config().get(operation) is True
+        internal = registry.app_settings()
+        return internal is not None and internal["shed_power"].get(operation) is True
     except (OSError, ValueError):
         return False
 
+
 def wol_mac():
-    mac = (options().get("wol_mac") or "").strip()
+    mac = (shed_options().get("wol_mac") or "").strip()
     if not re.fullmatch(r"(?:[a-fA-F0-9]{2}:){5}[a-fA-F0-9]{2}", mac):
         raise ValueError("Invalid MAC address")
     raw = bytes.fromhex(mac.replace(":", ""))
@@ -44,8 +53,20 @@ def wol_mac():
 def options():
     return json.loads((DATA / "options.json").read_text())
 
+def shed_options():
+    # Keep HA options as a recovery path for the existing tools, not for new PCs.
+    from devices import Registry
+    path = DATA / "pc-mcp" / "devices.json"
+    if path.exists():
+        try:
+            return Registry(path).shed_config() or options()
+        except (OSError, ValueError):
+            pass
+    return options()
+
+
 def wol_route():
-    cfg = options()
+    cfg = shed_options()
     target = shed_ip(cfg)
     value = (cfg.get("wol_source_ipv4") or "").strip()
     prefix = cfg.get("wol_lan_prefix", 24)
@@ -76,7 +97,7 @@ def prepare_identity():
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "pc-mcp-shed", "-f", str(private)], check=True)
     public = subprocess.check_output(["ssh-keygen", "-y", "-f", str(private)], text=True).split()
     print("SHED_CLIENT_PUBLIC_KEY " + " ".join(public[:2]), flush=True)
-    given = (options().get("shed_host_key") or "").strip()
+    given = (shed_options().get("shed_host_key") or "").strip()
     if not given:
         print("SHED_HOST_KEY_REQUIRED: pin de publieke hostsleutel van de Shed.", flush=True)
         return False

@@ -5,6 +5,7 @@ from anyio import CancelScope
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel
+from device_actions import VM_COMMANDS
 from settings import power_allowed, ssh_target, wol_mac, wol_route
 
 class Reply(BaseModel):
@@ -14,13 +15,17 @@ class Reply(BaseModel):
 
 app = FastMCP("PC MCP")
 lock = asyncio.Lock()
+legacy_ready = True
 
-async def invoke(action):
-    if action not in ("status", "poweroff-check", "poweroff"):
+async def invoke(action, *, expected_target=None):
+    vm_command = action in VM_COMMANDS.values()
+    if not legacy_ready or (not vm_command and action not in ("status", "poweroff-check", "poweroff")):
         return 255, b""
     try:
         target = ssh_target()
     except (ValueError, OSError):
+        return 255, b""
+    if expected_target is not None and target != expected_target:
         return 255, b""
     p = await asyncio.create_subprocess_exec(
         "/usr/bin/ssh", "-F", "/dev/null", "-T",
@@ -32,9 +37,12 @@ async def invoke(action):
         stderr=asyncio.subprocess.DEVNULL,
     )
     try:
-        out, _ = await asyncio.wait_for(p.communicate(), 330 if action == "poweroff" else 24)
+        if vm_command:
+            out = await asyncio.wait_for(_vm_output(p), 9)
+        else:
+            out, _ = await asyncio.wait_for(p.communicate(), 330 if action == "poweroff" else 24)
         return p.returncode, out.strip()
-    except (TimeoutError, asyncio.CancelledError) as e:
+    except (ValueError, TimeoutError, asyncio.CancelledError) as e:
         if p.returncode is None:
             try: p.kill()
             except ProcessLookupError: pass
@@ -43,6 +51,15 @@ async def invoke(action):
             await p.wait()
         if isinstance(e, asyncio.CancelledError): raise
         return 255, b""
+
+
+async def _vm_output(process):
+    try:
+        await process.stdout.readexactly(1025)
+    except asyncio.IncompleteReadError as err:
+        await process.wait()
+        return err.partial
+    raise ValueError("VM receiver reply too large")
 
 async def status():
     rc, out = await invoke("status")
@@ -110,7 +127,7 @@ async def verify_ready(initial, wake_sent):
 @app.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
 async def shed_start() -> Reply:
     """Wek de Shed alleen op verzoek. Bevestig gereed pas als de Shed en de VM antwoorden."""
-    if not power_allowed("allow_wake"):
+    if not legacy_ready or not power_allowed("allow_wake"):
         return Reply(outcome="wake_disabled")
     async with lock:
         try:
@@ -119,6 +136,8 @@ async def shed_start() -> Reply:
             s = Reply(outcome="unknown")
         wake_sent = s.host != "online"
         if wake_sent:
+            if not power_allowed("allow_wake"):
+                return Reply(outcome="wake_disabled")
             try:
                 send_wake()
             except (OSError, ValueError):
@@ -138,7 +157,7 @@ async def settled():
 @app.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def shed_shutdown() -> Reply:
     """Op expliciet verzoek: eerst VM netjes uit, pas daarna de Shed."""
-    if not power_allowed("allow_shutdown"):
+    if not legacy_ready or not power_allowed("allow_shutdown"):
         return Reply(outcome="shutdown_disabled")
     async with lock:
         s = await settled()
@@ -149,6 +168,8 @@ async def shed_shutdown() -> Reply:
         if approval not in ((0, b"poweroff-approved"), (0, b"backup-poweroff-approved")):
             s.outcome = "blocked_no_rights"
             return s
+        if not power_allowed("allow_shutdown"):
+            return Reply(outcome="shutdown_disabled")
         rc, out = await invoke("poweroff")
         if approval == (0, b"backup-poweroff-approved"):
             # A queued or refused backup is not a shutdown and never triggers a retry.
@@ -164,6 +185,8 @@ async def shed_shutdown() -> Reply:
             if s.host != "online" or s.vm not in ("ready", "off"):
                 s.outcome = "blocked_vm_stop_failed"
                 return s
+            if not power_allowed("allow_shutdown"):
+                return Reply(outcome="shutdown_disabled")
             retried = True
             rc, out = await invoke("poweroff")
         if rc == 0 and out == b"accepted":
