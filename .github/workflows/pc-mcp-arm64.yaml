@@ -19,9 +19,9 @@ jobs:
         run: |
           docker build -t pc-mcp-tests - <<'DOCKER'
           FROM pc-mcp-test
-          RUN python -m pip install --no-cache-dir pytest==9.2.0
+          RUN python -m pip install --no-cache-dir pytest==9.2.0 PyYAML==6.0.5
           DOCKER
       - name: Run offline tests and verify dependencies
         run: |
           docker run --rm --network none --entrypoint python pc-mcp-test -m pip check
-          docker run --rm --network none -v "$PWD/pc_mcp_shed/tests:/opt/tests:ro" --entrypoint python pc-mcp-tests -m pytest -p no:cacheprovider -q /opt/tests
+          docker run --rm --network none -v "$PWD/pc_mcp_shed:/source:ro" --entrypoint python pc-mcp-tests -B -m pytest -p no:cacheprovider -q /source/tests
