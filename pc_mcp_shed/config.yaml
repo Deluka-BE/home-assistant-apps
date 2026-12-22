@@ -7,23 +7,21 @@ startup: application
 boot: manual
 init: false
 host_network: true
+ingress: true
+ingress_port: 0
+panel_admin: true
+panel_title: PC MCP
+panel_icon: mdi:desktop-tower-monitor
+hassio_api: true
+hassio_role: default
 options:
-  hub_bearer: ""
-  shed_ipv4: ""
-  shed_ssh_user: ""
-  shed_host_key: ""
-  allow_wake: false
-  allow_shutdown: false
   wol_mac: ""
   wol_source_ipv4: ""
   wol_lan_prefix: 24
 schema:
-  hub_bearer: password?
   shed_ipv4: str?
   shed_ssh_user: str?
   shed_host_key: str?
-  allow_wake: bool
-  allow_shutdown: bool
   wol_mac: str?
   wol_source_ipv4: str?
   wol_lan_prefix: int(16,30)
