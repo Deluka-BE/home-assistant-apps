@@ -17,7 +17,9 @@ Bij updates blijven opgeslagen bearers, SSH-sleutels en toestelrechten behouden.
 
 Bij een Windows- of Linux-OpenSSH-verbinding staat de publieke SSH-clientsleutel in het toevoeg- en bewerkscherm. Nieuwe toestellen starten met poweracties uit. De bestaande DESKTOP-route kan afsluiten als het toestel en de Windows-ontvanger dit toestaan. De Shed-host gebruikt zijn bestaande regels voor afsluiten en Wake-on-LAN.
 
-Slaapstand, sluimerstand, herstart, VM-pauze en VM-hervatten zijn in deze productiebuild uitgeschakeld. De app bevat geen automatische slaaproute.
+De slaapknop voor DESKTOP is beschikbaar via Home Assistant wanneer het bestaande toestelrecht en de Windows-ontvanger slaapstand toelaten. Wek DESKTOP handmatig. Sluimerstand, herstart, VM-pauze en VM-hervatten blijven uitgeschakeld.
+
+Begeleide Shed-slaap vereist een lokale vrijgave op Shed en een geverifieerde, bevoegd ingerichte SSH-ontvanger. Home Assistant vraagt een expliciete bevestiging. Gebruik de bestaande Shed-knop **Starten** om de host te wekken. De app bevat geen automatische slaaproute. De alleen-lezen MCP-tool `shed_work_status` meldt de beschikbare werkstatus per bron. Als de bestaande SSH-route die opdracht niet ondersteunt, geeft de tool `not_verified` terug.
 
 
 ## Overgang van alpha.10

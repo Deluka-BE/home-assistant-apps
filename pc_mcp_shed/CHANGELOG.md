@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8
+- Add read-only Shed work status for MAO, Codex, Gemini, Antigravity and backups. Report unknown and stale sources separately from active work.
+- Add guided Shed sleep in Home Assistant when the existing receiver authorizes it. Keep the existing Shed Wake-on-LAN action for manual recovery.
+- Offer manual DESKTOP sleep in Home Assistant when the saved device permission and the Windows receiver both allow it. Wake DESKTOP manually. Automatic sleep stays disabled.
+
 ## 0.1.7
 - Add device management in Home Assistant and read-only PC and VM status through MCPHub.
 - Add MCPHub connection diagnostics and migrate existing Shed and hub settings to private app storage.

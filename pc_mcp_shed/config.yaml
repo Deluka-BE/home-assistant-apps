@@ -1,5 +1,5 @@
 name: PC MCP
-version: "0.1.7"
+version: "0.1.8"
 slug: pc_mcp_shed
 description: Read a local server and VM's status through an authenticated MCP endpoint.
 arch: [aarch64]

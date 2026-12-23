@@ -1,4 +1,5 @@
 import asyncio
+import json
 import socket
 from typing import Literal
 from anyio import CancelScope
@@ -16,10 +17,14 @@ class Reply(BaseModel):
 app = FastMCP("PC MCP")
 lock = asyncio.Lock()
 legacy_ready = True
+GUIDED_CAPABILITIES = "shed-guided-sleep-capabilities"
+GUIDED_SLEEP = "shed-guided-sleep"
+WORK_STATUS = "shed-work-status"
+WORK_SOURCES = ("mao", "codex", "gemini", "antigravity", "backups")
 
 async def invoke(action, *, expected_target=None):
-    vm_command = action in VM_COMMANDS.values()
-    if not legacy_ready or (not vm_command and action not in ("status", "poweroff-check", "poweroff")):
+    managed_command = action in VM_COMMANDS.values() or action in (GUIDED_CAPABILITIES, GUIDED_SLEEP, WORK_STATUS)
+    if not legacy_ready or (not managed_command and action not in ("status", "poweroff-check", "poweroff")):
         return 255, b""
     try:
         target = ssh_target()
@@ -37,8 +42,8 @@ async def invoke(action, *, expected_target=None):
         stderr=asyncio.subprocess.DEVNULL,
     )
     try:
-        if vm_command:
-            out = await asyncio.wait_for(_vm_output(p), 9)
+        if managed_command:
+            out = await asyncio.wait_for(_managed_output(p), 9)
         else:
             out, _ = await asyncio.wait_for(p.communicate(), 330 if action == "poweroff" else 24)
         return p.returncode, out.strip()
@@ -53,13 +58,66 @@ async def invoke(action, *, expected_target=None):
         return 255, b""
 
 
-async def _vm_output(process):
+async def _managed_output(process):
     try:
         await process.stdout.readexactly(1025)
     except asyncio.IncompleteReadError as err:
         await process.wait()
         return err.partial
-    raise ValueError("VM receiver reply too large")
+    raise ValueError("Managed receiver reply too large")
+
+@app.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def shed_work_status() -> dict:
+    """Lees de werkbronnen en slaapblokkades op Shed."""
+    try:
+        rc, raw = await invoke(WORK_STATUS)
+        value = json.loads(raw) if rc == 0 else None
+        if isinstance(value, dict) and set(value) == {"sources", "guided_blockers", "automatic_blockers"}:
+            sources = value["sources"]
+            if (
+                isinstance(sources, dict) and set(sources) == set(WORK_SOURCES)
+                and all(state in ("idle", "active", "unknown", "stale") for state in sources.values())
+                and all(isinstance(value[key], list) and all(isinstance(item, str) for item in value[key])
+                        for key in ("guided_blockers", "automatic_blockers"))
+            ):
+                return {"receiver": "confirmed", **value}
+    except (OSError, ValueError):
+        pass
+    return {"receiver": "not_verified", "sources": dict.fromkeys(WORK_SOURCES, "unknown")}
+
+
+@app.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def shed_guided_sleep_status() -> dict:
+    """Lees of de lokaal vrijgegeven begeleide Shed-slaapproef beschikbaar is."""
+    try:
+        rc, raw = await invoke(GUIDED_CAPABILITIES)
+        value = json.loads(raw) if rc == 0 else None
+        if (
+            isinstance(value, dict) and set(value) == {"device_id", "protocol", "guided_sleep"}
+            and value["device_id"] == "shed" and type(value["protocol"]) is int
+            and value["protocol"] == 1 and type(value["guided_sleep"]) is bool
+        ):
+            return {"available": value["guided_sleep"], "receiver": "confirmed"}
+    except (OSError, ValueError):
+        pass
+    return {"available": False, "receiver": "not_verified"}
+
+
+async def request_guided_sleep() -> dict:
+    # This operation is available only through the authenticated Ingress form.
+    async with lock:
+        if not (await shed_guided_sleep_status())["available"]:
+            return {"outcome": "not_available"}
+        try:
+            rc, raw = await invoke(GUIDED_SLEEP)
+            if rc == 65:
+                return {"outcome": "refused"}
+            if rc == 0 and json.loads(raw) == {"device_id": "shed", "outcome": "sleep_requested"}:
+                return {"outcome": "sleep_requested"}
+        except (OSError, ValueError):
+            pass
+        return {"outcome": "not_verified"}
+
 
 async def status():
     rc, out = await invoke("status")

@@ -19,7 +19,7 @@ from endpoint import serve
 from hub_setup import HubSetup
 from settings import options, prepare_identity
 from windows_transport import (
-    REGISTRY, cached_actions, pc_device_power, pc_device_shutdown, pc_device_status, prepare_windows_identity,
+    REGISTRY, cached_actions, pc_device_shutdown, pc_device_status, prepare_windows_identity, request_device_power,
     probe_actions,
 )
 
@@ -115,7 +115,7 @@ async def run_power_action(device_id, action):
     elif device_id == "desktop" and action == "shutdown":
         reply = await pc_device_shutdown(device_id)
     elif action in DEVICE_ACTIONS:
-        reply = await pc_device_power(device_id, action)
+        reply = await request_device_power(device_id, action)
     else:
         raise ValueError("Unsupported device action")
     return reply.model_dump(exclude_none=True)
@@ -127,6 +127,8 @@ def admin_app(client_key, addresses=None):
         available_actions=lambda device: available_actions(device, client_key),
         shed_permission=settings.power_allowed,
         probe_power=probe_actions,
+        guided_sleep_status=status.shed_guided_sleep_status,
+        request_guided_sleep=status.request_guided_sleep,
         hub_setup=HubSetup(REGISTRY, addresses) if addresses is not None else None,
     )
 

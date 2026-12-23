@@ -8,7 +8,7 @@ Een live Pi 4-proef vereist een bevoegde MCPHub-gebruiker, de aangemelde Home As
 
 ## Toestelacties
 
-De regressiesuite controleert dat de productiebuild de nieuwe poweracties weigert. Afzonderlijke gesimuleerde tests oefenen de routes en toestemmingen. Voer op een Pi 4 de gerichte tests uit met de Python-runtime van de bestaande labapp in een geïsoleerde container met netwerk uit:
+De regressiesuite controleert dat de productiebuild alleen de begeleide slaaproute voor Shed en de toegestane slaapstand voor DESKTOP via Home Assistant aanbiedt. Afzonderlijke gesimuleerde tests oefenen de routes en toestemmingen. Voer op een Pi 4 de gerichte tests uit met de Python-runtime van de bestaande labapp in een geïsoleerde container met netwerk uit:
 
 ```sh
 python -m unittest discover -s tests -p test_device_actions.py -v

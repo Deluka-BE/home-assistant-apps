@@ -202,6 +202,7 @@ async def read_form(request, required, optional=frozenset()):
 def build_app(
     registry, client_key: str, *, read_status=None, run_power=None,
     available_actions=None, shed_permission=None, hub_setup=None, probe_power=None,
+    guided_sleep_status=None, request_guided_sleep=None,
 ):
     csrf_secret = secrets.token_bytes(32)
 
@@ -285,6 +286,8 @@ def build_app(
             buttons = ""
             if kind != "shed" or actions & ACTIONS.keys():
                 buttons = f'<a href="?{as_html(urlencode({"edit": ident}))}">Bewerken</a>'
+            if kind == "shed" and "status" in actions and guided_sleep_status is not None:
+                buttons += ' <a href="./shed-guided-sleep">Begeleide slaaptest</a>'
             if read_status is not None and "status" in actions:
                 buttons += action_form(request, "status", ident, "Test status")
             if run_power is not None:
@@ -546,6 +549,28 @@ def build_app(
         return page("Statusproef" if action == "status" else ACTIONS[action],
                     f'<pre>{as_html(report)}</pre><p><a href="./">Terug</a></p>')
 
+    async def guided_sleep(request):
+        if guided_sleep_status is None or request_guided_sleep is None:
+            return PlainTextResponse("Begeleide slaaptest niet beschikbaar.", 404)
+        if request.method == "POST":
+            form, error = await read_form(request, {"csrf", "confirm"})
+            if error is not None:
+                return PlainTextResponse("Bevestiging ontbreekt.", error)
+            if form["confirm"] != "yes" or not valid_token(request, form["csrf"], "shed-guided-sleep", "shed"):
+                return PlainTextResponse("Ongeldige bevestiging.", 403)
+            report = as_html(json.dumps(await request_guided_sleep(), ensure_ascii=False))
+            return page("Begeleide slaaptest", f'<pre>{report}</pre><p><a href="./">Terug</a></p>')
+        capability = await guided_sleep_status()
+        body = "<p>De lokale vrijgave op Shed ontbreekt of de ontvanger weigert de proef.</p>"
+        if capability["available"]:
+            body = (
+                '<form method="post" action="./shed-guided-sleep">'
+                + csrf_field(request, "shed-guided-sleep", "shed")
+                + checkbox("confirm", "Flip is ter plaatse en alle werkzaamheden zijn gestopt", False)
+                + '<button type="submit">Shed in slaapstand zetten</button></form>'
+            )
+        return page("Begeleide slaaptest", body + '<p><a href="./">Terug</a></p>')
+
     return Starlette(
         routes=[
             Route("/", get_page, methods=["GET"]), Route("/", save, methods=["POST"]),
@@ -553,6 +578,7 @@ def build_app(
             *(Route(f"/settings/{action}", hub_action, methods=["POST"], name=action)
               for action in ("register", "manual", "verify", "reveal", "lan")),
             Route("/shed-permissions", save_shed_permissions, methods=["POST"]),
+            Route("/shed-guided-sleep", guided_sleep, methods=["GET", "POST"]),
             Route("/test-status", dispatch, methods=["POST"], name="status"),
             Route("/start", dispatch, methods=["POST"], name="start"),
             Route("/shutdown", dispatch, methods=["POST"], name="shutdown"),

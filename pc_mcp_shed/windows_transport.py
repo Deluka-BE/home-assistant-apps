@@ -25,7 +25,6 @@ IDENTITY = DATA / "pc-mcp" / "windows_ed25519"
 MAX_REPLY = 1024
 LOCK = asyncio.Lock()
 CAPABILITIES_TTL = 60
-ENABLE_NEW_POWER_ACTIONS = False
 _capabilities = {}
 Detail = Literal["ssh_key_unavailable", "ssh_transport_error", "ssh_timeout",
                  "ssh_failed", "receiver_disabled", "receiver_invalid_action",
@@ -282,9 +281,13 @@ def _cap_context(device):
         return None
 
 
+def released_manual_actions(device):
+    if device["id"] == "desktop" and device["kind"] == "windows" and connection(device) == "openssh":
+        return frozenset({"sleep"})
+    return frozenset()
+
+
 def cached_actions(device):
-    if not ENABLE_NEW_POWER_ACTIONS:
-        return frozenset()
     record = _capabilities.get(device["id"])
     if record is None:
         return frozenset()
@@ -292,7 +295,7 @@ def cached_actions(device):
     if expiry <= monotonic() or identity != _cap_context(device):
         _capabilities.pop(device["id"], None)
         return frozenset()
-    return actions
+    return actions & released_manual_actions(device)
 
 
 async def _managed_exchange(device, action, target):
@@ -308,14 +311,14 @@ async def _managed_exchange(device, action, target):
 
 
 async def probe_actions(device):
-    if not ENABLE_NEW_POWER_ACTIONS:
+    released = released_manual_actions(device)
+    if not released:
         return frozenset()
-    family = action_family(device["kind"], connection(device))
     context = _cap_context(device)
-    if not family or context is None:
+    if context is None:
         return frozenset()
     result = await _managed_exchange(device, "capabilities", context[1])
-    actions = result.actions if isinstance(result, WireCapabilities) else frozenset()
+    actions = result.actions & released if isinstance(result, WireCapabilities) else frozenset()
     _capabilities[device["id"]] = monotonic() + CAPABILITIES_TTL, context, actions
     return actions
 
@@ -336,9 +339,11 @@ async def pc_device_capabilities(device_id: str) -> dict:
 
 @app.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def pc_device_power(device_id: str, action: PowerAction) -> DeviceReply:
-    """Vraag expliciet één toegestane actie aan: sleep, hibernate, restart, pause of resume."""
-    if not ENABLE_NEW_POWER_ACTIONS:
-        return DeviceReply(device_id=device_id, outcome="action_disabled")
+    """Voor manuele slaapstand gebruik je het bevestigingsformulier in Home Assistant."""
+    return DeviceReply(device_id=device_id, outcome="action_disabled")
+
+
+async def request_device_power(device_id: str, action: PowerAction) -> DeviceReply:
     try:
         device = REGISTRY.device(device_id)
         if device is None:
@@ -346,7 +351,7 @@ async def pc_device_power(device_id: str, action: PowerAction) -> DeviceReply:
         family = action_family(device["kind"], connection(device))
         if action not in family:
             return DeviceReply(device_id=device_id, outcome="action_not_supported")
-        if action not in device.get("power_actions", []):
+        if action not in released_manual_actions(device) or action not in device.get("power_actions", []):
             return DeviceReply(device_id=device_id, outcome="action_disabled")
         lock = shed.lock if device["kind"] == "vm" else LOCK
         if lock.locked():
