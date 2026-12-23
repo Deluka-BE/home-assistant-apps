@@ -4,15 +4,16 @@ import socket
 from typing import Literal
 from anyio import CancelScope
 from mcp.server.fastmcp import FastMCP
-from mcp.types import ToolAnnotations
 from pydantic import BaseModel
 from device_actions import VM_COMMANDS
 from settings import power_allowed, ssh_target, wol_mac, wol_route
+import wake_hold
 
 class Reply(BaseModel):
     host: Literal["online", "unknown"] = "unknown"
     vm: Literal["ready", "starting", "off", "suspended", "unknown"] = "unknown"
     outcome: str = "checked"
+    blockers: list[str] | None = None
 
 app = FastMCP("PC MCP")
 lock = asyncio.Lock()
@@ -20,10 +21,16 @@ legacy_ready = True
 GUIDED_CAPABILITIES = "shed-guided-sleep-capabilities"
 GUIDED_SLEEP = "shed-guided-sleep"
 WORK_STATUS = "shed-work-status"
+MANUAL_CAPABILITIES = "shed-manual-capabilities"
+MANUAL_SLEEP = "shed-manual-sleep"
+AUTOMATIC_CAPABILITIES = "shed-automatic-capabilities"
+AUTOMATIC_SLEEP = "shed-automatic-sleep"
+SLEEP_COMMANDS = (GUIDED_CAPABILITIES, GUIDED_SLEEP, MANUAL_CAPABILITIES, MANUAL_SLEEP,
+                  AUTOMATIC_CAPABILITIES, AUTOMATIC_SLEEP)
 WORK_SOURCES = ("mao", "codex", "gemini", "antigravity", "backups")
 
 async def invoke(action, *, expected_target=None):
-    managed_command = action in VM_COMMANDS.values() or action in (GUIDED_CAPABILITIES, GUIDED_SLEEP, WORK_STATUS)
+    managed_command = action in VM_COMMANDS.values() or action in (*SLEEP_COMMANDS, WORK_STATUS)
     if not legacy_ready or (not managed_command and action not in ("status", "poweroff-check", "poweroff")):
         return 255, b""
     try:
@@ -66,7 +73,6 @@ async def _managed_output(process):
         return err.partial
     raise ValueError("Managed receiver reply too large")
 
-@app.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def shed_work_status() -> dict:
     """Lees de werkbronnen en slaapblokkades op Shed."""
     try:
@@ -86,37 +92,86 @@ async def shed_work_status() -> dict:
     return {"receiver": "not_verified", "sources": dict.fromkeys(WORK_SOURCES, "unknown")}
 
 
-@app.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def shed_guided_sleep_status() -> dict:
-    """Lees of de lokaal vrijgegeven begeleide Shed-slaapproef beschikbaar is."""
+    return await _sleep_capability(GUIDED_CAPABILITIES, "guided_sleep")
+
+
+async def _sleep_capability(command, field):
     try:
-        rc, raw = await invoke(GUIDED_CAPABILITIES)
+        rc, raw = await invoke(command)
         value = json.loads(raw) if rc == 0 else None
         if (
-            isinstance(value, dict) and set(value) == {"device_id", "protocol", "guided_sleep"}
+            isinstance(value, dict) and set(value) == {"device_id", "protocol", field}
             and value["device_id"] == "shed" and type(value["protocol"]) is int
-            and value["protocol"] == 1 and type(value["guided_sleep"]) is bool
+            and value["protocol"] == 1 and type(value[field]) is bool
         ):
-            return {"available": value["guided_sleep"], "receiver": "confirmed"}
+            return {"available": value[field], "receiver": "confirmed"}
     except (OSError, ValueError):
         pass
     return {"available": False, "receiver": "not_verified"}
 
 
-async def request_guided_sleep() -> dict:
-    # This operation is available only through the authenticated Ingress form.
+async def _manual_route():
+    capability = await _sleep_capability(MANUAL_CAPABILITIES, "manual_sleep")
+    if capability["receiver"] == "confirmed":
+        return capability, MANUAL_SLEEP
+    return await shed_guided_sleep_status(), GUIDED_SLEEP
+
+
+async def shed_manual_sleep_status():
+    capability, _ = await _manual_route()
+    return capability
+
+
+async def _submit_sleep(command):
+    try:
+        rc, raw = await invoke(command)
+        if rc == 65:
+            return {"outcome": "refused"}
+        if rc == 0 and json.loads(raw) == {"device_id": "shed", "outcome": "sleep_requested"}:
+            return {"outcome": "sleep_requested"}
+    except (OSError, ValueError):
+        pass
+    return {"outcome": "uncertain_do_not_retry"}
+
+
+def _observed_work_blockers(report):
+    if report["receiver"] != "confirmed":
+        return ["work_status_unverified"]
+    return [f"{source}_{state}" for source, state in report["sources"].items() if state != "idle"]
+
+
+async def work_blockers():
+    return _observed_work_blockers(await shed_work_status())
+
+
+async def _request_manual_sleep(route, *, check_only=False):
     async with lock:
-        if not (await shed_guided_sleep_status())["available"]:
-            return {"outcome": "not_available"}
-        try:
-            rc, raw = await invoke(GUIDED_SLEEP)
-            if rc == 65:
-                return {"outcome": "refused"}
-            if rc == 0 and json.loads(raw) == {"device_id": "shed", "outcome": "sleep_requested"}:
-                return {"outcome": "sleep_requested"}
-        except (OSError, ValueError):
-            pass
-        return {"outcome": "not_verified"}
+        capability, command = await route()
+        if capability["available"]:
+            return {"outcome": "ready"} if check_only else await _submit_sleep(command)
+        report = await shed_work_status()
+        blockers = _observed_work_blockers(report)
+        if any(reason.endswith("_active") for reason in blockers):
+            return {"outcome": "blocked_active_work", "blockers": blockers}
+        if capability["receiver"] != "confirmed":
+            return {"outcome": "sleep_receiver_unverified", "blockers": blockers}
+        if not blockers:
+            name = "guided_blockers" if command == GUIDED_SLEEP else "automatic_blockers"
+            blockers = report.get(name) or ["manual_sleep_not_authorized"]
+        return {"outcome": "not_available", "blockers": blockers}
+
+
+async def _guided_route():
+    return await shed_guided_sleep_status(), GUIDED_SLEEP
+
+
+async def request_guided_sleep() -> dict:
+    return await _request_manual_sleep(_guided_route)
+
+
+async def request_manual_sleep(*, check_only=False) -> dict:
+    return await _request_manual_sleep(_manual_route, check_only=check_only)
 
 
 async def status():
@@ -130,7 +185,6 @@ async def status():
             pass
     return Reply(outcome="unknown")
 
-@app.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def shed_status() -> Reply:
     """Lees de status van de host en de VM. Wijzigt niets."""
     return await status()
@@ -182,8 +236,7 @@ async def verify_ready(initial, wake_sent):
     return Reply(outcome="wake_sent_no_status_after_45s" if wake_sent else "status_not_verified")
 
 
-@app.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
-async def shed_start() -> Reply:
+async def shed_start(*, check_only=False) -> Reply:
     """Wek de Shed alleen op verzoek. Bevestig gereed pas als de Shed en de VM antwoorden."""
     if not legacy_ready or not power_allowed("allow_wake"):
         return Reply(outcome="wake_disabled")
@@ -197,9 +250,20 @@ async def shed_start() -> Reply:
             if not power_allowed("allow_wake"):
                 return Reply(outcome="wake_disabled")
             try:
+                wol_mac()
+                wol_route()
+                wake_hold._duration()
+            except (OSError, ValueError):
+                return Reply(outcome="wake_route_unavailable")
+            if check_only:
+                return Reply(outcome="ready")
+            try:
+                wake_hold.remember()
                 send_wake()
             except (OSError, ValueError):
                 return Reply(outcome="wake_route_unavailable")
+        if check_only:
+            return Reply(host=s.host, vm=s.vm, outcome="ready")
         return await verify_ready(s, wake_sent)
 
 
@@ -212,8 +276,7 @@ async def settled():
         s = await status()
     return s
 
-@app.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
-async def shed_shutdown() -> Reply:
+async def shed_shutdown(*, check_only=False) -> Reply:
     """Op expliciet verzoek: eerst VM netjes uit, pas daarna de Shed."""
     if not legacy_ready or not power_allowed("allow_shutdown"):
         return Reply(outcome="shutdown_disabled")
@@ -228,6 +291,11 @@ async def shed_shutdown() -> Reply:
             return s
         if not power_allowed("allow_shutdown"):
             return Reply(outcome="shutdown_disabled")
+        blockers = await work_blockers()
+        if blockers:
+            return Reply(host=s.host, vm=s.vm, outcome="work_blocks_shutdown", blockers=blockers)
+        if check_only:
+            return Reply(host=s.host, vm=s.vm, outcome="ready")
         rc, out = await invoke("poweroff")
         if approval == (0, b"backup-poweroff-approved"):
             # A queued or refused backup is not a shutdown and never triggers a retry.
@@ -245,6 +313,9 @@ async def shed_shutdown() -> Reply:
                 return s
             if not power_allowed("allow_shutdown"):
                 return Reply(outcome="shutdown_disabled")
+            blockers = await work_blockers()
+            if blockers:
+                return Reply(host=s.host, vm=s.vm, outcome="work_blocks_shutdown", blockers=blockers)
             retried = True
             rc, out = await invoke("poweroff")
         if rc == 0 and out == b"accepted":

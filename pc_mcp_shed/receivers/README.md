@@ -1,5 +1,7 @@
 # SSH-ontvangers voor toestelacties
 
+De [Shed-werkstatusdienst](shed_work/shed-work.py) draait op de Shed-host. Deze versie herkent de wachtende terminal van Antigravity 1.6.3 vóór het eerste gesprek. Actieve lifecycle-markers blijven leidend. De dienst controleert ook bekende back-upprocessen en de dpkg-back-updienst.
+
 De meegeleverde ontvangers zijn een uitbreiding voor de machines die al met PC MCP verbonden zijn. Een bestaande ontvanger zonder de nieuwe mogelijkheden geeft geen nieuwe actieknoppen. Installatie gebeurt op de ontvangende machine, dus de Pi 4-app hoeft geen algemene SSH-shell te krijgen.
 
 Gebruik een toegewezen SSH-account en de publieke sleutel uit PC MCP. Bind de sleutel aan één beheerderseigen, vaste opdracht via OpenSSH `ForceCommand` of een `authorized_keys`-optie `restrict,command="…"`. Houd het script en de ForceCommand-configuratie buiten het schrijfrecht van het SSH-account. De app controleert de gepinde hostsleutel en zendt alleen de hieronder genoemde letterlijke opdrachten. De actieopties van de ontvanger zijn lokale opstartargumenten en komen nooit uit de SSH-opdracht.

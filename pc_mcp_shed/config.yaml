@@ -1,5 +1,5 @@
 name: PC MCP
-version: "0.1.8"
+version: "0.1.9"
 slug: pc_mcp_shed
 description: Read a local server and VM's status through an authenticated MCP endpoint.
 arch: [aarch64]
@@ -18,6 +18,9 @@ options:
   wol_mac: ""
   wol_source_ipv4: ""
   wol_lan_prefix: 24
+  shed_automatic_sleep: false
+  shed_presence_entity: ""
+  shed_wake_hold_minutes: 30
 schema:
   shed_ipv4: str?
   shed_ssh_user: str?
@@ -25,3 +28,6 @@ schema:
   wol_mac: str?
   wol_source_ipv4: str?
   wol_lan_prefix: int(16,30)
+  shed_automatic_sleep: bool
+  shed_presence_entity: str
+  shed_wake_hold_minutes: int(1,1440)

@@ -3,6 +3,7 @@
 from typing import Literal
 
 PowerAction = Literal["sleep", "hibernate", "restart", "pause", "resume"]
+DevicePowerAction = Literal["sleep", "hibernate", "restart", "pause", "resume", "start", "shutdown"]
 HOST_ACTIONS = {"sleep": "Slaapstand", "hibernate": "Sluimerstand", "restart": "Herstarten"}
 VM_ACTIONS = {"pause": "Pauzeren", "resume": "Hervatten"}
 DEVICE_ACTIONS = HOST_ACTIONS | VM_ACTIONS

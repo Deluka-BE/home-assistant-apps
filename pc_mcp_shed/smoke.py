@@ -11,15 +11,15 @@ import uvicorn
 
 import settings
 import status
+import automatic_sleep
 from admin_ui import build_app
 from connection import EndpointAddresses
-from device_actions import DEVICE_ACTIONS
 from devices import POWER_OPTIONS, connection
 from endpoint import serve
 from hub_setup import HubSetup
 from settings import options, prepare_identity
 from windows_transport import (
-    REGISTRY, cached_actions, pc_device_shutdown, pc_device_status, prepare_windows_identity, request_device_power,
+    REGISTRY, cached_actions, pc_device_power, pc_device_status, prepare_windows_identity,
     probe_actions,
 )
 
@@ -108,16 +108,7 @@ def available_actions(device, client_key):
 
 
 async def run_power_action(device_id, action):
-    if device_id == "shed" and action == "start":
-        reply = await status.shed_start()
-    elif device_id == "shed" and action == "shutdown":
-        reply = await status.shed_shutdown()
-    elif device_id == "desktop" and action == "shutdown":
-        reply = await pc_device_shutdown(device_id)
-    elif action in DEVICE_ACTIONS:
-        reply = await request_device_power(device_id, action)
-    else:
-        raise ValueError("Unsupported device action")
+    reply = await pc_device_power(device_id, action)
     return reply.model_dump(exclude_none=True)
 
 
@@ -127,8 +118,8 @@ def admin_app(client_key, addresses=None):
         available_actions=lambda device: available_actions(device, client_key),
         shed_permission=settings.power_allowed,
         probe_power=probe_actions,
-        guided_sleep_status=status.shed_guided_sleep_status,
-        request_guided_sleep=status.request_guided_sleep,
+        guided_sleep_status=status.shed_manual_sleep_status,
+        request_guided_sleep=status.request_manual_sleep,
         hub_setup=HubSetup(REGISTRY, addresses) if addresses is not None else None,
     )
 
@@ -194,10 +185,13 @@ async def main():
         addresses = EndpointAddresses()
         print("PC_MCP_ENDPOINT_ADDRESSES_INCOMPLETE", flush=True)
     addresses, lan_socket = addresses.reserve_lan()
-    await asyncio.gather(
+    services = [
         _listener(serve(addresses, lan_socket=lan_socket), "PC_MCP_ENDPOINT_UNAVAILABLE"),
         _listener(serve_admin(key, addresses), "PC_MCP_INGRESS_UNAVAILABLE"),
-    )
+    ]
+    if configured is not None and configured.get("shed_automatic_sleep") is True:
+        services.append(automatic_sleep.run())
+    await asyncio.gather(*services)
     await Event().wait()
 
 

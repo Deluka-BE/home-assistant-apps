@@ -152,8 +152,8 @@ def test_corrupt_storage_fails_closed_for_windows(reg, monkeypatch):
     ("missing", "unknown_device", []),
     ("disabled", "shutdown_disabled", []),
     ("unreachable", "blocked_status_not_verified", ["status"]),
-    ("uncertain", "uncertain_do_not_retry", ["status", "poweroff"]),
-    ("successful", "shutdown_requested", ["status", "poweroff"]),
+    ("uncertain", "uncertain_do_not_retry", ["status", "poweroff-check", "poweroff"]),
+    ("successful", "shutdown_requested", ["status", "poweroff-check", "poweroff"]),
 ])
 def test_shutdown_dispatch_does_not_retry(reg, monkeypatch, state, expected, calls):
     sent = []
@@ -164,6 +164,8 @@ def test_shutdown_dispatch_does_not_retry(reg, monkeypatch, state, expected, cal
         sent.append(action)
         if action == "status" and state != "unreachable":
             return win.WireReply("online", "checked")
+        if action == "poweroff-check":
+            return win.WireFailure("receiver_check_unsupported")
         if action == "poweroff" and state == "successful":
             return win.WireReply("unknown", "shutdown_requested")
     monkeypatch.setattr(win, "invoke_windows", exercise)
@@ -211,6 +213,8 @@ def test_real_mcp_http_dispatch_with_mock_devices(reg, monkeypatch):
     calls = []
     async def fake_windows(device, op):
         calls.append((device["id"], op))
+        if op == "poweroff-check":
+            return win.WireReply("online", "shutdown_allowed")
         return (win.WireReply("online", "checked") if op == "status"
                 else win.WireReply("unknown", "shutdown_requested"))
     monkeypatch.setattr(win, "invoke_windows", fake_windows)
@@ -238,8 +242,8 @@ def test_real_mcp_http_dispatch_with_mock_devices(reg, monkeypatch):
             resp = await client.post("/mcp", json=request)
             assert resp.status_code == 200
             names = {tool["name"] for tool in resp.json()["result"]["tools"]}
-            assert {"shed_status", "shed_start", "shed_shutdown", "pc_devices",
-                    "pc_device_status", "pc_device_shutdown"} <= names
+            assert names == {"pc_devices", "pc_device_status", "pc_device_power",
+                             "pc_device_work_status", "pc_mcp_link_status"}
             async def dispatch(name, **kwargs):
                 response = await client.post("/mcp", json={
                     "jsonrpc": "2.0", "id": 2, "method": "tools/call",
@@ -248,13 +252,17 @@ def test_real_mcp_http_dispatch_with_mock_devices(reg, monkeypatch):
                 result = response.json()["result"]
                 assert not result.get("isError")
                 return result["structuredContent"]
-            assert (await dispatch("shed_status"))["vm"] == "ready"
+            assert (await dispatch("pc_device_status", device_id="shed"))["vm"] == "ready"
             assert (await dispatch("pc_device_status", device_id="desktop"))["host"] == "online"
-            assert (await dispatch("pc_device_shutdown", device_id="shed"))["outcome"] == "use_shed_shutdown"
-            assert (await dispatch("pc_device_shutdown", device_id="unregistered"))["outcome"] == "unknown_device"
-            outcome = await dispatch("pc_device_shutdown", device_id="desktop")
-            assert outcome["outcome"] == "shutdown_requested" and outcome["host"] == "unknown"
-            assert calls == [("desktop", "status"), ("desktop", "status"), ("desktop", "poweroff")]
+            assert (await dispatch("pc_device_power", device_id="desktop", action="start"))["outcome"] == "not_supported"
+            assert (await dispatch("pc_device_power", device_id="unregistered", action="shutdown"))["reason"] == "unknown_device"
+            check = await dispatch("pc_device_power", device_id="desktop", action="shutdown", check_only=True)
+            assert check["outcome"] == "ready" and check["action"] == "shutdown"
+            assert ("desktop", "poweroff") not in calls
+            outcome = await dispatch("pc_device_power", device_id="desktop", action="shutdown")
+            assert outcome["outcome"] == "requested" and outcome["reason"] == "shutdown_requested"
+            assert calls == [("desktop", op) for op in
+                             ("status", "status", "poweroff-check", "status", "poweroff-check", "poweroff")]
     asyncio.run(exercise())
 
 
@@ -361,6 +369,8 @@ def test_only_overlapping_shutdown_request_is_blocked(reg, monkeypatch, power_re
             calls.append(action)
             if action == "status":
                 return win.WireReply("online", "checked")
+            if action == "poweroff-check":
+                return win.WireReply("online", "shutdown_allowed")
             power_started.set()
             await release_power.wait()
             return power_result
@@ -371,16 +381,16 @@ def test_only_overlapping_shutdown_request_is_blocked(reg, monkeypatch, power_re
             await asyncio.wait_for(power_started.wait(), timeout=1)
             overlapping = await win.pc_device_shutdown("desktop")
             assert overlapping.outcome == "shutdown_in_progress"
-            assert calls == ["status", "poweroff"]
+            assert calls == ["status", "poweroff-check", "poweroff"]
         finally:
             release_power.set()
             result = await first
         assert result.outcome == outcome and result.host == "unknown"
-        assert calls == ["status", "poweroff"]
+        assert calls == ["status", "poweroff-check", "poweroff"]
 
         second = await win.pc_device_shutdown("desktop")
         assert second.outcome == outcome and second.host == "unknown"
-        assert calls == ["status", "poweroff", "status", "poweroff"]
+        assert calls == ["status", "poweroff-check", "poweroff"] * 2
 
     asyncio.run(exercise())
 
@@ -408,6 +418,8 @@ def test_windows_diagnostic_does_not_authorize_retry(reg, monkeypatch):
         calls.append(op)
         if op == "status":
             return win.WireReply("online", "checked")
+        if op == "poweroff-check":
+            return win.WireReply("online", "shutdown_allowed")
         return win.WireFailure("receiver_uncertain", win.WindowsDiagnostic(stage="exit_code", code=5))
     monkeypatch.setattr(win, "invoke_windows", fake)
     async def exercise():
@@ -415,7 +427,7 @@ def test_windows_diagnostic_does_not_authorize_retry(reg, monkeypatch):
         assert first.outcome == "uncertain_do_not_retry"
         assert first.windows_diagnostic.model_dump() == {"stage": "exit_code", "code": 5}
     asyncio.run(exercise())
-    assert calls == ["status", "poweroff"]
+    assert calls == ["status", "poweroff-check", "poweroff"]
 
 
 def test_direct_windows_error_is_visible_but_never_means_off():
@@ -468,12 +480,14 @@ def test_alpha5_attempt_file_does_not_block_explicit_request(reg, monkeypatch):
         calls.append(action)
         if action == "status":
             return win.WireReply("online", "checked")
+        if action == "poweroff-check":
+            return win.WireReply("online", "shutdown_allowed")
         return win.WireReply("unknown", "shutdown_requested")
 
     monkeypatch.setattr(win, "invoke_windows", fake)
     result = asyncio.run(win.pc_device_shutdown("desktop"))
     assert result.outcome == "shutdown_requested"
-    assert calls == ["status", "poweroff"]
+    assert calls == ["status", "poweroff-check", "poweroff"]
     assert receipt.read_text() == "synthetic previous attempt"
 
 
@@ -485,13 +499,15 @@ def test_cancelled_shutdown_releases_lock_without_resending(reg, monkeypatch):
         calls.append(action)
         if action == "status":
             return win.WireReply("online", "checked")
+        if action == "poweroff-check":
+            return win.WireReply("online", "shutdown_allowed")
         raise asyncio.CancelledError()
 
     monkeypatch.setattr(win, "invoke_windows", fake)
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(win.pc_device_shutdown("desktop"))
     assert not win.LOCK.locked()
-    assert calls == ["status", "poweroff"]
+    assert calls == ["status", "poweroff-check", "poweroff"]
 
 
 @pytest.mark.parametrize('action', ['status', 'poweroff'])

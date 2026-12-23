@@ -15,8 +15,15 @@ if ($DeviceId -ceq 'shed' -or ($UseLegacyDesktopReceiver -and $DeviceId -cne 'de
 if ([Environment]::MachineName -ine $ExpectedHost) { exit 66 }
 if ($LegacyShutdown -and -not $UseLegacyDesktopReceiver) { exit 64 }
 
+$legacy = 'C:\ProgramData\PCMCP\PcMcpDesktop.exe'
+if ($command -ceq 'poweroff-check') {
+    if (-not $UseLegacyDesktopReceiver) { exit 64 }
+    if (-not $LegacyShutdown) { exit 65 }
+    if (-not (Test-Path -LiteralPath $legacy -PathType Leaf)) { exit 1 }
+    @{device_id=$DeviceId; host='online'; outcome='shutdown_allowed'} | ConvertTo-Json -Compress
+    exit 0
+}
 if ($UseLegacyDesktopReceiver -and @('status', 'poweroff') -ccontains $command) {
-    $legacy = 'C:\ProgramData\PCMCP\PcMcpDesktop.exe'
     if ($LegacyShutdown) { & $legacy '--enable-shutdown' }
     else { & $legacy }
     exit $LASTEXITCODE

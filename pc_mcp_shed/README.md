@@ -17,9 +17,34 @@ Bij updates blijven opgeslagen bearers, SSH-sleutels en toestelrechten behouden.
 
 Bij een Windows- of Linux-OpenSSH-verbinding staat de publieke SSH-clientsleutel in het toevoeg- en bewerkscherm. Nieuwe toestellen starten met poweracties uit. De bestaande DESKTOP-route kan afsluiten als het toestel en de Windows-ontvanger dit toestaan. De Shed-host gebruikt zijn bestaande regels voor afsluiten en Wake-on-LAN.
 
-De slaapknop voor DESKTOP is beschikbaar via Home Assistant wanneer het bestaande toestelrecht en de Windows-ontvanger slaapstand toelaten. Wek DESKTOP handmatig. Sluimerstand, herstart, VM-pauze en VM-hervatten blijven uitgeschakeld.
+DESKTOP-slaap is beschikbaar via Home Assistant en via een expliciete MCP-aanroep van `pc_device_power` met `action="sleep"` wanneer het bestaande toestelrecht en de Windows-ontvanger slaapstand toelaten. Wek DESKTOP handmatig. Herstart, sluimerstand, VM-pauze en VM-hervatten vereisen het afzonderlijke bestaande toestelrecht en bevestiging door de ontvanger.
 
-Begeleide Shed-slaap vereist een lokale vrijgave op Shed en een geverifieerde, bevoegd ingerichte SSH-ontvanger. Home Assistant vraagt een expliciete bevestiging. Gebruik de bestaande Shed-knop **Starten** om de host te wekken. De app bevat geen automatische slaaproute. De alleen-lezen MCP-tool `shed_work_status` meldt de beschikbare werkstatus per bron. Als de bestaande SSH-route die opdracht niet ondersteunt, geeft de tool `not_verified` terug.
+Shed controleert werkstatus, lokale sessies en slaapinhibitors opnieuw op de host. Na een eenmalige lokale autorisatie kan de geauthenticeerde Pi 4-statusroute één expliciete slaapaanvraag uitvoeren. De bestaande begeleide route blijft beschikbaar voor ontvangers zonder de nieuwe route. Gebruik **Starten** of `pc_device_power(device_id="shed", action="start")` voor de bestaande Shed-Wake-on-LAN-route.
+
+### MCP-tools
+
+| Tool | Gebruik |
+| --- | --- |
+| `pc_devices` | Lijst met geregistreerde toestellen. |
+| `pc_device_status` | Status van één toestel. |
+| `pc_device_power` | Eén expliciete toestelactie. Met `check_only: true` doorloopt de app de machtigingscontroles zonder uitvoering. |
+| `pc_device_work_status` | Werkstatus van Shed, ook via de gekoppelde Shed-VM. Andere toestellen melden `not_supported`. |
+
+`pc_mcp_link_status` blijft de alleen-lezen verbindingsdiagnose voor de MCPHub-koppeling.
+
+Vervang `shed_status` door `pc_device_status("shed")`, `shed_start` en `shed_shutdown` door `pc_device_power("shed", "start")` en `pc_device_power("shed", "shutdown")`. Gebruik `pc_device_power("desktop", "shutdown")` voor de oude `pc_device_shutdown` en `pc_device_work_status("shed")` voor `shed_work_status`. Controleer een specifieke actie met `pc_device_power(device_id, action, check_only=true)` in plaats van `pc_device_capabilities` of `shed_guided_sleep_status`. `guided_blockers` in het werkrapport blijft de diagnose van de oude eenmalige proefvrijgave.
+
+Het powerresultaat geeft het toestel, de actie, `outcome` en `reason`. `ready` betekent dat een controle is geslaagd. `executed` betekent dat de gewenste toestand is geverifieerd. `requested` betekent dat de opdracht is verstuurd en de eindtoestand nog onbevestigd is. `refused` en `not_supported` onderscheiden een weigering van een onbeschikbare actie. Bij een onzekere uitkomst verifieer je eerst de toestelstatus.
+
+Voor oudere Windows-afsluitontvangers betekent `legacy_shutdown_checked_on_request` dat het lokale toestelrecht en de vaste ontvanger zijn gecontroleerd. De oudere ontvanger controleert zijn eigen afsluittoestemming tijdens de aanvraag. De meegeleverde nieuwe ontvanger biedt daarvoor ook een afzonderlijke alleen-lezen controle.
+
+### Automatische Shed-slaap
+
+Deze functie staat standaard uit. De productie-app behoudt zijn bestaande rechten. Voor automatische slaap zijn toegang tot de Home Assistant Core-API en lokale toestemming op Shed vereist. Laat `shed_automatic_sleep` op `false` totdat Flip de functie expliciet inschakelt. De aanwezigheid wordt dan gelezen van de bestaande `person.*`-entiteit die via `shed_presence_entity` is ingesteld. De [labontvanger](receivers/shed_lab/README.md) beschrijft de afzonderlijke toestemming op Shed.
+
+De app vraagt alleen slaap aan bij een bevestigde `not_home`-melding die maximaal vijf minuten oud is, een actuele ruststatus voor alle werkbronnen en een bevoegde ontvanger. Die ontvanger controleert de werkbronnen opnieuw. Na een slaapaanvraag wacht de app op een verse `home`-melding voordat ze opnieuw een automatische aanvraag kan doen. Zet `shed_automatic_sleep: false` om te stoppen. De app plant geen automatische actie voor DESKTOP.
+
+Na een manuele Shed-Wake-on-LAN-aanvraag wacht de app standaard 30 minuten. Stel met `shed_wake_hold_minutes` een waarde van 1 tot 1440 minuten in. De wachttijd blijft bewaard bij een appherstart. Daarna leest de app aanwezigheid, back-ups en werkstatus opnieuw.
 
 
 ## Overgang van alpha.10

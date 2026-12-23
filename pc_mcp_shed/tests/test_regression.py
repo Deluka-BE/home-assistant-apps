@@ -5,6 +5,7 @@ import os
 import socket
 import sys
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
 from mcp.server.transport_security import TransportSecuritySettings
@@ -26,6 +27,11 @@ def forbid_real_network(monkeypatch):
     """Block every real SSH invocation and real outbound UDP/TCP socket action in all tests."""
     monkeypatch.setattr(status, "power_allowed", lambda _: True)
     monkeypatch.setattr(status, "ssh_target", lambda: "backup_reader@192.168.99.33")
+    monkeypatch.setattr(status, "work_blockers", AsyncMock(return_value=[]))
+    monkeypatch.setattr(status, "wol_mac", lambda: bytes.fromhex("001122334455"))
+    monkeypatch.setattr(status, "wol_route", lambda: ("192.168.99.55", "192.168.99.255"))
+    monkeypatch.setattr(status.wake_hold, "_duration", lambda: 1800)
+    monkeypatch.setattr(status.wake_hold, "remember", lambda: None)
     real_exec = asyncio.create_subprocess_exec
 
     async def guarded_exec(program, *args, **kwargs):
@@ -661,7 +667,7 @@ def test_cancelled_shutdown_via_asgi_guard_endpoint_kills_reaps_child_and_releas
                 "jsonrpc": "2.0",
                 "id": 1,
                 "method": "tools/call",
-                "params": {"name": "shed_shutdown", "arguments": {}},
+                "params": {"name": "pc_device_power", "arguments": {"device_id": "shed", "action": "shutdown"}},
             }
         ).encode("utf-8")
 

@@ -10,9 +10,10 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import httpx
+from mcp.shared.memory import create_connected_server_and_client_session
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -117,6 +118,7 @@ class ActionTests(unittest.IsolatedAsyncioTestCase):
             (transport, "released_manual_actions", lambda d: transport.action_family(d["kind"], d["connection"])),
             (transport, "LOCK", asyncio.Lock()), (transport, "_capabilities", {}),
             (transport.shed, "lock", asyncio.Lock()), (transport.shed, "legacy_ready", True),
+            (transport.shed, "work_blockers", AsyncMock(return_value=[])),
             (transport, "ssh_target", lambda: "shed@192.168.10.55"),
         ):
             change = patch.object(module, name, value)
@@ -130,24 +132,45 @@ class ActionTests(unittest.IsolatedAsyncioTestCase):
             self.reg.save({**d, "power_actions": list(allowed)}, create=False)
         return d["id"]
 
-    async def test_production_policy_releases_only_manual_desktop_sleep(self):
-        ident = self.enroll("windows", ("sleep", "hibernate", "restart"))
-        linux = self.enroll("linux", ("sleep",))
-        vm = self.enroll("vm", ("pause", "resume"))
+    async def test_unsaved_rights_do_not_contact_the_receiver(self):
+        ident = self.enroll("windows", ("sleep",))
+        linux = self.enroll("linux")
+        vm = self.enroll("vm")
         with patch.object(transport, "released_manual_actions", self.production_actions), \
                 patch.object(transport, "_managed_exchange") as exchange:
             for device_id, action in ((ident, "restart"), (ident, "hibernate"), (linux, "sleep"), (vm, "pause")):
                 self.assertEqual((await transport.request_device_power(device_id, action)).outcome, "action_disabled")
-            self.assertEqual((await transport.pc_device_power(ident, "sleep")).outcome, "action_disabled")
-            self.assertEqual(await transport.probe_actions(self.reg.device(linux)), frozenset())
-            self.assertEqual(await transport.probe_actions(self.reg.device(vm)), frozenset())
             exchange.assert_not_called()
             exchange.return_value = transport.WireCapabilities(frozenset({"sleep", "hibernate", "restart"}))
-            self.assertEqual(await transport.pc_device_capabilities(ident), {
-                "device_id": ident, "supported": ["sleep"], "allowed": ["sleep"],
-            })
-            self.assertEqual(transport.cached_actions(self.reg.device(ident)), {"sleep"})
-        self.assertCountEqual(self.reg.device(ident)["power_actions"], ["sleep", "hibernate", "restart"])
+            self.assertEqual((await transport.pc_device_power(ident, "sleep", check_only=True)).outcome, "ready")
+        self.assertEqual(self.reg.device(ident)["power_actions"], ["sleep"])
+
+    async def test_desktop_mcp_sleep_matches_capabilities_and_obeys_saved_right(self):
+        ident = self.enroll("windows", ("sleep",))
+        with patch.object(transport, "released_manual_actions", self.production_actions), \
+                patch.object(transport, "_managed_exchange") as exchange:
+            exchange.side_effect = [
+                transport.WireCapabilities(frozenset({"sleep", "restart"})),
+                transport.WireCapabilities(frozenset({"sleep"})),
+                transport.WireReply("unknown", "sleep_requested"),
+            ]
+            async with create_connected_server_and_client_session(transport.app) as session:
+                tools = {tool.name: tool for tool in (await session.list_tools()).tools}
+                self.assertTrue(tools["pc_device_power"].annotations.destructiveHint)
+                self.assertFalse(tools["pc_device_power"].annotations.idempotentHint)
+                args = {"device_id": ident, "action": "sleep"}
+                cap = await session.call_tool("pc_device_power", {**args, "check_only": True})
+                self.assertEqual(cap.structuredContent["outcome"], "ready")
+                self.assertEqual([call.args[1] for call in exchange.await_args_list], ["capabilities"])
+                reply = await session.call_tool("pc_device_power", args)
+                self.assertEqual(reply.structuredContent["outcome"], "requested")
+                self.assertEqual(reply.structuredContent["reason"], "sleep_requested")
+                self.reg.save({**self.reg.device(ident), "power_actions": []}, create=False)
+                denied = await session.call_tool("pc_device_power", args)
+                self.assertEqual(denied.structuredContent["outcome"], "refused")
+                self.assertEqual(denied.structuredContent["reason"], "action_disabled")
+            self.assertEqual([call.args[1] for call in exchange.await_args_list],
+                             ["capabilities", "capabilities", "sleep"])
 
     async def test_host_actions_require_both_permissions_and_receiver_confirmation(self):
         pc = self.enroll("windows", ("sleep", "hibernate", "restart"))

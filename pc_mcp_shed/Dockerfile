@@ -11,4 +11,6 @@ COPY windows_transport.py /opt/windows_transport.py
 COPY admin_ui.py /opt/admin_ui.py
 COPY connection.py /opt/connection.py
 COPY hub_setup.py /opt/hub_setup.py
+COPY automatic_sleep.py /opt/automatic_sleep.py
+COPY wake_hold.py /opt/wake_hold.py
 CMD ["python", "-u", "/opt/smoke.py"]

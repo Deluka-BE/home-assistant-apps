@@ -101,6 +101,36 @@ def test_fresh_install_requires_an_explicit_connection(lab):
     assert settings.ssh_target() == "fixture_reader@192.168.99.33"
 
 
+@pytest.mark.parametrize("with_onboarding", [False, True])
+def test_alpha18_startup_preserves_existing_mcphub_link(lab, monkeypatch, with_onboarding):
+    data, registry, defaults = lab
+    registry.save(DESKTOP, create=True)
+    bearer = "existing-fixture-mcphub-bearer-123456"
+    boot(data, defaults | SHED | {"hub_bearer": bearer})
+    assert registry.app_settings()["hub_bearer"] == bearer
+    assert "onboarding" not in registry.app_settings()
+    if with_onboarding:
+        registry.transition_setup(None, {
+            "id": "a" * 32,
+            "stage": "complete",
+            "hub": "https://mcphub.example.test",
+            "server": "pi4_lab",
+            "boot": "prior-fixture-boot",
+        })
+    saved_settings = registry.settings_path.read_bytes()
+
+    monkeypatch.setattr(smoke, "supervisor_request", lambda: {
+        "options": {},
+        "hostname": "local-pc-mcp-shed",
+        "ip_address": "172.30.32.1",
+    })
+    boot(data, defaults | SHED | {"shed_wake_hold_minutes": 30})
+
+    assert registry.settings_path.read_bytes() == saved_settings
+    assert registry.windows("desktop") == DESKTOP
+    assert smoke.status.legacy_ready
+
+
 def test_explicit_shed_config_can_start_with_an_unreadable_registry(lab):
     data, registry, defaults = lab
     registry.save(DESKTOP, create=True)
