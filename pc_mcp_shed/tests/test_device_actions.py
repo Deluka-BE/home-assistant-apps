@@ -111,9 +111,10 @@ class ActionTests(unittest.IsolatedAsyncioTestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.reg = Registry(Path(self.temp.name) / "devices.json")
+        self.production_actions = transport.released_manual_actions
         for module, name, value in (
             (transport, "REGISTRY", self.reg), (smoke, "REGISTRY", self.reg),
-            (transport, "ENABLE_NEW_POWER_ACTIONS", True),
+            (transport, "released_manual_actions", lambda d: transport.action_family(d["kind"], d["connection"])),
             (transport, "LOCK", asyncio.Lock()), (transport, "_capabilities", {}),
             (transport.shed, "lock", asyncio.Lock()), (transport.shed, "legacy_ready", True),
             (transport, "ssh_target", lambda: "shed@192.168.10.55"),
@@ -129,15 +130,23 @@ class ActionTests(unittest.IsolatedAsyncioTestCase):
             self.reg.save({**d, "power_actions": list(allowed)}, create=False)
         return d["id"]
 
-    async def test_production_policy_blocks_extra_actions_before_contacting_the_receiver(self):
+    async def test_production_policy_releases_only_manual_desktop_sleep(self):
         ident = self.enroll("windows", ("sleep", "hibernate", "restart"))
-        with patch.object(transport, "ENABLE_NEW_POWER_ACTIONS", False), \
+        linux = self.enroll("linux", ("sleep",))
+        vm = self.enroll("vm", ("pause", "resume"))
+        with patch.object(transport, "released_manual_actions", self.production_actions), \
                 patch.object(transport, "_managed_exchange") as exchange:
-            device_record = self.reg.device(ident)
-            self.assertEqual(await transport.probe_actions(device_record), frozenset())
-            self.assertEqual(transport.cached_actions(device_record), frozenset())
+            for device_id, action in ((ident, "restart"), (ident, "hibernate"), (linux, "sleep"), (vm, "pause")):
+                self.assertEqual((await transport.request_device_power(device_id, action)).outcome, "action_disabled")
             self.assertEqual((await transport.pc_device_power(ident, "sleep")).outcome, "action_disabled")
+            self.assertEqual(await transport.probe_actions(self.reg.device(linux)), frozenset())
+            self.assertEqual(await transport.probe_actions(self.reg.device(vm)), frozenset())
             exchange.assert_not_called()
+            exchange.return_value = transport.WireCapabilities(frozenset({"sleep", "hibernate", "restart"}))
+            self.assertEqual(await transport.pc_device_capabilities(ident), {
+                "device_id": ident, "supported": ["sleep"], "allowed": ["sleep"],
+            })
+            self.assertEqual(transport.cached_actions(self.reg.device(ident)), {"sleep"})
         self.assertCountEqual(self.reg.device(ident)["power_actions"], ["sleep", "hibernate", "restart"])
 
     async def test_host_actions_require_both_permissions_and_receiver_confirmation(self):
@@ -152,13 +161,13 @@ class ActionTests(unittest.IsolatedAsyncioTestCase):
             return transport.WireReply("unknown", f"{action}_requested")
 
         with patch.object(transport, "invoke_windows", mock):
-            self.assertEqual((await transport.pc_device_power(linux, "sleep")).outcome, "action_disabled")
-            self.assertEqual((await transport.pc_device_power(linux, "pause")).outcome, "action_not_supported")
+            self.assertEqual((await transport.request_device_power(linux, "sleep")).outcome, "action_disabled")
+            self.assertEqual((await transport.request_device_power(linux, "pause")).outcome, "action_not_supported")
             self.assertEqual(seen, [])
-            self.assertEqual((await transport.pc_device_power(pc, "hibernate")).outcome, "action_not_verified")
+            self.assertEqual((await transport.request_device_power(pc, "hibernate")).outcome, "action_not_verified")
             self.assertEqual(seen, [("windows", "capabilities")])
-            self.assertEqual((await transport.pc_device_power(pc, "sleep")).outcome, "sleep_requested")
-            self.assertEqual((await transport.pc_device_power(linux, "restart")).outcome, "restart_requested")
+            self.assertEqual((await transport.request_device_power(pc, "sleep")).outcome, "sleep_requested")
+            self.assertEqual((await transport.request_device_power(linux, "restart")).outcome, "restart_requested")
             self.assertEqual(seen[-4:], [("windows", "capabilities"), ("windows", "sleep"),
                                         ("linux", "capabilities"), ("linux", "restart")])
 
@@ -171,7 +180,7 @@ class ActionTests(unittest.IsolatedAsyncioTestCase):
             return transport.WireCapabilities(frozenset({"restart"}))
 
         with patch.object(transport, "invoke_windows", revoke):
-            reply = await transport.pc_device_power(ident, "restart")
+            reply = await transport.request_device_power(ident, "restart")
         self.assertEqual(reply.outcome, "blocked_device_changed")
 
     async def test_legacy_shed_refusal_hides_vm_actions_then_only_the_vm_route_is_used(self):
@@ -191,12 +200,12 @@ class ActionTests(unittest.IsolatedAsyncioTestCase):
                                   "outcome": f"{action}_requested"}).encode()
 
         with patch.object(transport.shed, "invoke", mock):
-            self.assertEqual((await transport.pc_device_power(ident, "pause")).outcome, "action_not_verified")
+            self.assertEqual((await transport.request_device_power(ident, "pause")).outcome, "action_not_verified")
             self.assertEqual(commands, ["vm-capabilities"])
             self.assertEqual(transport.cached_actions(self.reg.device(ident)), set())
             advertised = True
-            self.assertEqual((await transport.pc_device_power(ident, "pause")).outcome, "pause_requested")
-            self.assertEqual((await transport.pc_device_power(ident, "resume")).outcome, "resume_requested")
+            self.assertEqual((await transport.request_device_power(ident, "pause")).outcome, "pause_requested")
+            self.assertEqual((await transport.request_device_power(ident, "resume")).outcome, "resume_requested")
             self.assertEqual(commands[1:], ["vm-capabilities", "vm-pause", "vm-capabilities", "vm-resume"])
 
     async def test_no_retry_after_transport_loses_acknowledgement(self):
@@ -210,7 +219,7 @@ class ActionTests(unittest.IsolatedAsyncioTestCase):
             return transport.WireFailure("ssh_timeout")
 
         with patch.object(transport, "invoke_windows", mock):
-            reply = await transport.pc_device_power(ident, "restart")
+            reply = await transport.request_device_power(ident, "restart")
         self.assertEqual(reply.outcome, "uncertain_do_not_retry")
         self.assertEqual(calls, ["capabilities", "restart"])
 
