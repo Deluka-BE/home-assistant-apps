@@ -28,12 +28,12 @@ def ssh_target(cfg=None):
     return f"{user}@{shed_ip(cfg)}"
 
 def power_allowed(operation):
-    from devices import Registry
+    from devices import POWER_OPTIONS, Registry
 
     try:
         legacy = options()
         registry = Registry(DATA / "pc-mcp" / "devices.json")
-        if operation in legacy:
+        if operation in POWER_OPTIONS and operation in legacy:
             return legacy[operation] is True and registry.shed_config().get(operation) is True
         internal = registry.app_settings()
         return internal is not None and internal["shed_power"].get(operation) is True

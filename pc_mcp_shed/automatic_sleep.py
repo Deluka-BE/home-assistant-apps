@@ -69,7 +69,7 @@ def work_is_idle(report):
 
 async def check_once(latch: Path):
     entity = enabled_entity()
-    if entity is None:
+    if entity is None or not settings.power_allowed("allow_sleep"):
         return "disabled"
     state = await read_presence(entity)
     if state == "home":
@@ -87,7 +87,8 @@ async def check_once(latch: Path):
         capability = await shed._sleep_capability(shed.AUTOMATIC_CAPABILITIES, "automatic_sleep")
         if not capability["available"]:
             return "receiver_not_ready"
-        if await read_presence(entity) != "not_home" or enabled_entity() != entity or wake_hold.active():
+        if (await read_presence(entity) != "not_home" or enabled_entity() != entity
+                or not settings.power_allowed("allow_sleep") or wake_hold.active()):
             return "presence_or_setting_changed"
         try:
             with latch.open("x"):

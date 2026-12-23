@@ -30,13 +30,15 @@ def test_guided_status_requires_exact_response(monkeypatch):
         command = AsyncMock(side_effect=[
             (0, b'{"device_id":"shed","protocol":true,"guided_sleep":true}'),
             (0, b'{"device_id":"shed","protocol":1,"guided_sleep":true}'),
+            (0, idle_report()),
             (65, b""),
         ])
         monkeypatch.setattr(status, "invoke", command)
+        monkeypatch.setattr(status, "power_allowed", lambda option: option == "allow_sleep")
         assert not (await status.shed_guided_sleep_status())["available"]
         assert await status.request_guided_sleep() == {"outcome": "refused"}
         assert [c.args for c in command.await_args_list] == [
-            (status.GUIDED_CAPABILITIES,), (status.GUIDED_CAPABILITIES,), (status.GUIDED_SLEEP,),
+            (status.GUIDED_CAPABILITIES,), (status.GUIDED_CAPABILITIES,), (status.WORK_STATUS,), (status.GUIDED_SLEEP,),
         ]
     asyncio.run(verify())
 
@@ -53,7 +55,7 @@ def test_shed_mcp_refuses_blocked_sleep_without_sending_a_sleep_command(monkeypa
         sources[source] = state
         blockers = [f"{source}_{state}"]
         report = {"sources": sources, "guided_blockers": blockers, "automatic_blockers": blockers}
-        capability = {"device_id": "shed", "protocol": 1, "manual_sleep": False}
+        capability = {"device_id": "shed", "protocol": 1, "manual_sleep": True}
         command = AsyncMock(side_effect=[
             (0, json.dumps(capability).encode()),
             (0, json.dumps(report).encode()),
@@ -61,6 +63,7 @@ def test_shed_mcp_refuses_blocked_sleep_without_sending_a_sleep_command(monkeypa
             (0, json.dumps(report).encode()),
         ])
         monkeypatch.setattr(status, "invoke", command)
+        monkeypatch.setattr(status, "power_allowed", lambda option: option == "allow_sleep")
         async with create_connected_server_and_client_session(windows_transport.app) as session:
             for check in (True, False):
                 result = await session.call_tool("pc_device_power", {"device_id": "shed", "action": "sleep", "check_only": check})
@@ -77,8 +80,9 @@ def test_shed_mcp_refuses_blocked_sleep_without_sending_a_sleep_command(monkeypa
 def test_shed_mcp_sends_one_sleep_command_under_persistent_authorization(monkeypatch):
     async def verify():
         allowed = b'{"device_id":"shed","protocol":1,"manual_sleep":true}'
-        command = AsyncMock(side_effect=[(0, allowed), (0, allowed), (255, b"")])
+        command = AsyncMock(side_effect=[(0, allowed), (0, idle_report()), (0, allowed), (0, idle_report()), (255, b"")])
         monkeypatch.setattr(status, "invoke", command)
+        monkeypatch.setattr(status, "power_allowed", lambda option: option == "allow_sleep")
         async with create_connected_server_and_client_session(windows_transport.app) as session:
             cap = await session.call_tool("pc_device_power", {"device_id": "shed", "action": "sleep", "check_only": True})
             assert cap.structuredContent["outcome"] == "ready"
@@ -86,9 +90,18 @@ def test_shed_mcp_sends_one_sleep_command_under_persistent_authorization(monkeyp
             assert result.structuredContent["outcome"] == "requested"
             assert result.structuredContent["reason"] == "uncertain_do_not_retry"
         assert [c.args for c in command.await_args_list] == [
-            (status.MANUAL_CAPABILITIES,), (status.MANUAL_CAPABILITIES,), (status.MANUAL_SLEEP,),
+            (status.MANUAL_CAPABILITIES,), (status.WORK_STATUS,),
+            (status.MANUAL_CAPABILITIES,), (status.WORK_STATUS,), (status.MANUAL_SLEEP,),
         ]
     asyncio.run(verify())
+
+
+def idle_report():
+    return json.dumps({
+        "sources": dict.fromkeys(status.WORK_SOURCES, "idle"),
+        "guided_blockers": [],
+        "automatic_blockers": [],
+    }).encode()
 
 
 def test_shed_shutdown_check_and_request_both_deny_active_backup(monkeypatch):

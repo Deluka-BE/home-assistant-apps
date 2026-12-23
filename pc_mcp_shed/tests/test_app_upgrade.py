@@ -258,3 +258,60 @@ def test_ingress_refuses_power_after_permission_revocation(lab, monkeypatch):
     monkeypatch.setattr(smoke.status, "invoke", unexpected)
     assert asyncio.run(smoke.status.shed_start()).outcome == "wake_disabled"
     assert asyncio.run(smoke.status.shed_shutdown()).outcome == "shutdown_disabled"
+
+
+def test_shed_sleep_permission_survives_startup_and_uses_fixed_receiver(lab, monkeypatch):
+    data, registry, defaults = lab
+    configured = defaults | SHED
+    supervisor(monkeypatch, configured.copy())
+    boot(data, configured)
+    original = registry.app_settings()
+    original["shed_power"].pop("allow_sleep")
+    registry.settings_path.write_text(json.dumps(original))
+
+    commands = []
+    receiver = {"manual_sleep": True}
+
+    async def invoke(action):
+        commands.append(action)
+        if action == smoke.status.MANUAL_CAPABILITIES:
+            answer = {"device_id": "shed", "protocol": 1, **receiver}
+        elif action == smoke.status.WORK_STATUS:
+            answer = {"sources": dict.fromkeys(smoke.status.WORK_SOURCES, "idle"),
+                      "guided_blockers": [], "automatic_blockers": []}
+        else:
+            pytest.fail(f"Unexpected receiver command: {action}")
+        return 0, json.dumps(answer).encode()
+
+    monkeypatch.setattr(smoke.status, "invoke", invoke)
+    app = smoke.admin_app(HOST_KEY)
+    form = request(app, query="edit=shed")[2]
+    checkbox = 'name="allow_sleep" value="yes"'
+    assert checkbox + ">" in form
+    assert "Slaapstand via PC MCP toestaan" in form
+
+    def check_sleep():
+        return asyncio.run(windows_transport.pc_device_power("shed", "sleep", check_only=True))
+
+    assert check_sleep().reason == "sleep_disabled"
+    assert not commands
+    fields = {"csrf": token(form), "allow_sleep": "yes"}
+    assert request(app, "POST", path="/shed-permissions", params=fields | {"allow_sleep": "true"})[0] == 400
+    assert request(app, "POST", path="/shed-permissions", params=fields)[0] == 303
+    assert check_sleep().outcome == "ready"
+    assert commands == [smoke.status.MANUAL_CAPABILITIES, smoke.status.WORK_STATUS]
+
+    boot(data, configured)
+    app = smoke.admin_app(HOST_KEY)
+    form = request(app, query="edit=shed")[2]
+    assert checkbox + " checked>" in form
+    assert check_sleep().outcome == "ready"
+    receiver["manual_sleep"] = False
+    assert check_sleep().reason == "not_available"
+    assert request(app, "POST", path="/shed-permissions", params={"csrf": token(form)})[0] == 303
+    commands.clear()
+    boot(data, configured)
+    assert check_sleep().reason == "sleep_disabled"
+    assert not commands
+    assert registry.app_settings() == original | {"shed_power": original["shed_power"] | {"allow_sleep": False}}
+    assert settings.options()["shed_automatic_sleep"] is False

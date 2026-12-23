@@ -38,7 +38,7 @@ def fresh(tmp_path, monkeypatch):
 def test_fresh_bearer_persists_but_is_unique_between_installs(fresh, tmp_path):
     current = fresh.app_settings()
     assert len(current["hub_bearer"]) == 43
-    assert current["shed_power"] == {"allow_wake": False, "allow_shutdown": False}
+    assert current["shed_power"] == {"allow_wake": False, "allow_shutdown": False, "allow_sleep": False}
     assert current["onboarding"]["stage"] == "new"
     assert fresh.settings_path.stat().st_mode & 0o777 == 0o600
     smoke.migrate_options({"wol_lan_prefix": 24})

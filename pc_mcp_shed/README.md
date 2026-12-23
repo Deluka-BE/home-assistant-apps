@@ -21,6 +21,8 @@ DESKTOP-slaap is beschikbaar via Home Assistant en via een expliciete MCP-aanroe
 
 Shed controleert werkstatus, lokale sessies en slaapinhibitors opnieuw op de host. Na een eenmalige lokale autorisatie kan de geauthenticeerde Pi 4-statusroute één expliciete slaapaanvraag uitvoeren. De bestaande begeleide route blijft beschikbaar voor ontvangers zonder de nieuwe route. Gebruik **Starten** of `pc_device_power(device_id="shed", action="start")` voor de bestaande Shed-Wake-on-LAN-route.
 
+Zet **Slaapstand via PC MCP toestaan** aan onder **Shed → Toestemmingen** om de app toestemming te geven voor een expliciete Shed-slaapaanvraag. Deze instelling staat standaard uit. De bestaande Shed-ontvanger moet de slaapcontrole bevestigen en alle werkbronnen, inclusief back-ups, moeten rust melden.
+
 ### MCP-tools
 
 | Tool | Gebruik |

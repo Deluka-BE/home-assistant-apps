@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.10
+- Voeg de afzonderlijke toestemming **Slaapstand** toe onder **Shed → Toestemmingen**. De keuze blijft na een herstart bewaard en staat standaard uit.
+- Vereis voor Shed-slaap zowel de opgeslagen toestemming als bevestiging van de vaste ontvanger. Actief werk, back-ups en onbetrouwbare werkstatus blokkeren slaap.
+- Automatische slaap blijft standaard uit.
+
 ## 0.1.9
 - Gebruik uniforme MCP-tools voor toestellen, werkstatus en poweracties. Controleer acties met `pc_device_power` en `check_only: true`, zonder de actie uit te voeren.
 - Controleer de werkstatus bij Shed-slaap, Shed-afsluiten en acties op de Shed-VM. De Shed-statusdienst herkent een wachtende Antigravity 1.6.3-CLI. Actieve taken en back-ups blokkeren slaap.

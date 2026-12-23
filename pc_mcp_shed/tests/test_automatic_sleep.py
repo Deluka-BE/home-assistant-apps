@@ -27,10 +27,11 @@ def test_presence_requires_fresh_known_report(state, age, expected):
 
 @pytest.fixture
 def controls(monkeypatch, tmp_path):
-    state = {"enabled": True, "presence": "not_home"}
+    state = {"enabled": True, "allowed": True, "presence": "not_home"}
     report = {"receiver": "confirmed", "sources": dict.fromkeys(auto.shed.WORK_SOURCES, "idle"),
               "automatic_blockers": []}
     monkeypatch.setattr(auto, "enabled_entity", lambda: ENTITY if state["enabled"] else None)
+    monkeypatch.setattr(auto.settings, "power_allowed", lambda option: option == "allow_sleep" and state["allowed"])
     monkeypatch.setattr(auto, "read_presence", AsyncMock(side_effect=lambda _: state["presence"]))
     monkeypatch.setattr(auto.shed, "lock", asyncio.Lock())
     monkeypatch.setattr(auto.shed, "shed_work_status", AsyncMock(return_value=report))
@@ -57,7 +58,10 @@ def test_automatic_sleep_disabled_home_unknown_and_receiver_refusal(controls):
     state["enabled"] = False
     assert asyncio.run(auto.check_once(latch)) == "disabled"
     auto.read_presence.assert_not_called()
-    state.update(enabled=True, presence="unknown")
+    state.update(enabled=True, allowed=False)
+    assert asyncio.run(auto.check_once(latch)) == "disabled"
+    auto.read_presence.assert_not_called()
+    state.update(allowed=True, presence="unknown")
     assert asyncio.run(auto.check_once(latch)) == "waiting"
     state["presence"] = "home"
     assert asyncio.run(auto.check_once(latch)) == "home"

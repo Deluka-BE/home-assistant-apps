@@ -14,6 +14,7 @@ from settings import host_pin, shed_ip, ssh_target
 
 CONNECTIONS = {"windows": ("none", "openssh"), "linux": ("none", "openssh"), "vm": ("none", "shed")}
 POWER_OPTIONS = ("allow_wake", "allow_shutdown")
+SHED_POWER_OPTIONS = (*POWER_OPTIONS, "allow_sleep")
 MAX_DEVICES = 32
 MAX_BYTES = 65536
 DEVICE_FIELDS = {"id", "label", "kind", "ipv4", "user", "host_key", "allow_shutdown"}
@@ -232,12 +233,14 @@ class Registry:
             or set(data) - {"hub_bearer", "shed_power", "onboarding", "lan_access"}
             or not isinstance(data["hub_bearer"], str)
             or not isinstance(data["shed_power"], dict)
-            or set(data["shed_power"]) != set(POWER_OPTIONS)
+            or set(data["shed_power"]) not in (set(POWER_OPTIONS), set(SHED_POWER_OPTIONS))
             or any(type(value) is not bool for value in data["shed_power"].values())
             or type(data.get("lan_access", False)) is not bool
             or not self._valid_onboarding(data.get("onboarding"))
         ):
             raise ValueError("Ongeldige app-instellingen.")
+        if data is not None:
+            data["shed_power"].setdefault("allow_sleep", False)
         return data
 
     @staticmethod
@@ -274,6 +277,7 @@ class Registry:
                 "hub_bearer": bearer if len(bearer) >= 32 and bearer.isascii() else "",
                 "shed_power": {key: legacy.get(key) is True and saved.get(key) is True for key in POWER_OPTIONS},
             }
+            data["shed_power"]["allow_sleep"] = False
             if fresh and not self.path.exists() and not any(key in legacy for key in keys):
                 data["hub_bearer"] = secrets.token_urlsafe(32)
                 data["onboarding"] = {"id": secrets.token_hex(16), "stage": "new"}
@@ -283,7 +287,7 @@ class Registry:
         if bearer and not re.fullmatch(r"[!-~]{32,512}", bearer):
             raise ValueError("Ongeldig hubgeheim.")
         if shed_power is not None and (
-            set(shed_power) - set(POWER_OPTIONS) or any(type(value) is not bool for value in shed_power.values())
+            set(shed_power) - set(SHED_POWER_OPTIONS) or any(type(value) is not bool for value in shed_power.values())
         ):
             raise ValueError("Ongeldige Shed-toestemming.")
         with self._locked(exclusive=True):

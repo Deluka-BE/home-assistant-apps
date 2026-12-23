@@ -119,8 +119,8 @@ async def _manual_route():
 
 
 async def shed_manual_sleep_status():
-    capability, _ = await _manual_route()
-    return capability
+    check = await request_manual_sleep(check_only=True)
+    return {"available": check["outcome"] == "ready"}
 
 
 async def _submit_sleep(command):
@@ -147,15 +147,19 @@ async def work_blockers():
 
 async def _request_manual_sleep(route, *, check_only=False):
     async with lock:
+        if not power_allowed("allow_sleep"):
+            return {"outcome": "sleep_disabled"}
         capability, command = await route()
-        if capability["available"]:
-            return {"outcome": "ready"} if check_only else await _submit_sleep(command)
         report = await shed_work_status()
+        if not power_allowed("allow_sleep"):
+            return {"outcome": "sleep_disabled"}
         blockers = _observed_work_blockers(report)
         if any(reason.endswith("_active") for reason in blockers):
             return {"outcome": "blocked_active_work", "blockers": blockers}
         if capability["receiver"] != "confirmed":
             return {"outcome": "sleep_receiver_unverified", "blockers": blockers}
+        if capability["available"] and not blockers:
+            return {"outcome": "ready"} if check_only else await _submit_sleep(command)
         if not blockers:
             name = "guided_blockers" if command == GUIDED_SLEEP else "automatic_blockers"
             blockers = report.get(name) or ["manual_sleep_not_authorized"]

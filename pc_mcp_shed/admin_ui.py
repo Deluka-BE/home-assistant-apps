@@ -38,6 +38,7 @@ TYPES = {"windows": "Windows-pc", "linux": "Linux-pc", "vm": "Virtuele machine",
 ROUTES = {"none": "Geen verbinding", "openssh": "OpenSSH", "shed": "Bestaande Shed-verbinding"}
 ACTIONS = {"start": "Starten", "shutdown": "Afsluiten"} | DEVICE_ACTIONS
 POWER_FIELDS = {f"allow_{action}": action for action in DEVICE_ACTIONS}
+SHED_PERMISSIONS = {"start": "allow_wake", "shutdown": "allow_shutdown", "sleep": "allow_sleep"}
 
 
 class IngressBoundary:
@@ -223,12 +224,16 @@ def build_app(
         return {"status"} if connection(device) != "none" else set()
 
     def permission(device, action):
-        option = "allow_wake" if action == "start" else "allow_shutdown"
         if device["kind"] == "shed":
-            return shed_permission is not None and shed_permission(option)
+            return action in SHED_PERMISSIONS and shed_permission is not None and shed_permission(SHED_PERMISSIONS[action])
         if action in DEVICE_ACTIONS:
             return action in device.get("power_actions", [])
         return action == "shutdown" and device["allow_shutdown"] is True
+
+    def shed_permission_fields(actions):
+        if "status" in actions and guided_sleep_status is not None:
+            actions = actions | {"sleep"}
+        return {action: option for action, option in SHED_PERMISSIONS.items() if action in actions}
 
     def csrf_field(request, mode, ident=""):
         return f'<input type="hidden" name="csrf" value="{form_token(request, mode, ident)}">'
@@ -267,16 +272,16 @@ def build_app(
                 return page("Toestel bewerken", edit_form(
                     device, form_token(request, "edit", selected), create=False, actions=actions, client_key=client_key,
                 ))
-            if not actions & ACTIONS.keys():
+            fields = shed_permission_fields(actions)
+            if not fields:
                 return PlainTextResponse("Shed-verbinding niet beschikbaar.", 404)
-            fields = "".join(
+            controls = "".join(
                 checkbox(option, f"{ACTIONS[action]} via PC MCP toestaan", permission(device, action))
-                for action, option in (("start", "allow_wake"), ("shutdown", "allow_shutdown"))
-                if action in actions
+                for action, option in fields.items()
             )
             return page("Shed · Toestemmingen",
                         '<form method="post" action="./shed-permissions">'
-                        + csrf_field(request, "shed-permissions") + fields
+                        + csrf_field(request, "shed-permissions") + controls
                         + '<button type="submit">Opslaan</button></form><p><a href="./">Terug</a></p>')
 
         rows = []
@@ -284,7 +289,7 @@ def build_app(
             ident, kind = device["id"], device["kind"]
             actions = supported(device)
             buttons = ""
-            if kind != "shed" or actions & ACTIONS.keys():
+            if kind != "shed" or shed_permission_fields(actions):
                 buttons = f'<a href="?{as_html(urlencode({"edit": ident}))}">Bewerken</a>'
             if kind == "shed" and "status" in actions and guided_sleep_status is not None:
                 buttons += ' <a href="./shed-guided-sleep">Begeleide slaaptest</a>'
@@ -508,14 +513,12 @@ def build_app(
         return RedirectResponse("../settings?saved=1", status_code=303)
 
     async def save_shed_permissions(request):
-        form, error = await read_form(request, {"csrf"}, {"allow_wake", "allow_shutdown"})
+        form, error = await read_form(request, {"csrf"}, set(SHED_PERMISSIONS.values()))
         if error is not None or not valid_token(request, form["csrf"], "shed-permissions"):
             return PlainTextResponse("Ongeldige sessie of formulier.", error or 403)
         try:
             shed = next(d for d in registry.devices() if d["id"] == "shed")
-            actions = supported(shed)
-            allowed = {option for action, option in (("start", "allow_wake"), ("shutdown", "allow_shutdown"))
-                       if action in actions}
+            allowed = set(shed_permission_fields(supported(shed)).values())
             if not allowed or any(key not in allowed or value != "yes" for key, value in form.items() if key != "csrf"):
                 return PlainTextResponse("Ongeldige toestemming.", 400)
             registry.save_settings(shed_power={option: option in form for option in allowed})
