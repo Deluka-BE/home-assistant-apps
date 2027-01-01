@@ -26,6 +26,43 @@ class SuspendTests(unittest.TestCase):
     def test_idle_sources(self):
         self.assertEqual(receiver.work_status(work(), "boot", 100), dict.fromkeys(receiver.SOURCES, "idle"))
 
+    def test_retirement_requires_policy_fresh_mao_status_and_t3(self):
+        state = work()
+        state["mao"]["state"] = "retired"
+        self.assertEqual(receiver.work_status(state, "boot", 100)["mao"], "unknown")
+        self.assertEqual(receiver.work_status(state, "boot", 100, retirement=True)["t3"], "unknown")
+        state["t3"] = {"state": "idle", "checked_at": 95}
+        self.assertEqual(receiver.work_status(state, "boot", 100, retirement=True)["mao"], "retired")
+        self.assertEqual(receiver.work_status(state, "boot", 106, retirement=True)["mao"], "stale")
+        state["codex"]["state"] = "retired"
+        self.assertEqual(receiver.work_status(state, "boot", 100, retirement=True)["codex"], "unknown")
+
+    def test_profile_preserves_manual_work_gate_and_keeps_automatic_ineligible(self):
+        from io import BytesIO
+
+        boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+        now = receiver.time.monotonic()
+        state = {"boot_id": boot, **{
+            name: {"state": "idle", "checked_at": now} for name in (*receiver.SOURCES, "t3")
+        }}
+        state["mao"]["state"] = "retired"
+        with patch.object(receiver, "mao_retired", return_value=True), \
+                patch.object(receiver, "read_state", return_value=state), \
+                patch.object(receiver, "request_session"), \
+                patch.object(receiver, "secure_open", side_effect=lambda _: BytesIO(b"enabled\n")), \
+                patch.object(receiver, "read_json", side_effect=lambda argv: (
+                    inhibitors() if argv[-1] == "ListInhibitors"
+                    else {"type": "s", "data": ["yes"]} if argv[-1] == "CanSuspend"
+                    else sessions()
+                )):
+            self.assertTrue(receiver.allowed("manual-capabilities", 123))
+            self.assertFalse(receiver.allowed("automatic-capabilities", 123))
+            for name in ("t3", "codex", "gemini", "antigravity", "backups"):
+                for status in ("active", "unknown"):
+                    state[name]["state"] = status
+                    self.assertFalse(receiver.allowed("manual-capabilities", 123))
+                state[name]["state"] = "idle"
+
     def test_work_or_unknown_refuses_capability_and_action(self):
         for case in ("active", "unknown", "stale", "future", "missing", "different_boot"):
             for name in receiver.SOURCES:

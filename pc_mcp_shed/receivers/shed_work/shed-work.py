@@ -2,11 +2,13 @@
 """Read live work on Shed and publish a boot-scoped status for the receiver."""
 
 import fcntl
+from contextlib import closing
 import json
 import os
 from pathlib import Path
 import re
 import socket
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -17,8 +19,9 @@ PROC = Path("/proc")
 BOOT = PROC / "sys/kernel/random/boot_id"
 WORK = Path("/run/pc-mcp-shed-work")
 HOME = Path("/home/deluka")
+MAO_RETIREMENT = Path("/etc/pc-mcp-shed-mao-retired")
 RESULTS = {"active", "idle", "unknown"}
-ERRORS = (OSError, ValueError, TypeError, KeyError, IndexError, subprocess.SubprocessError)
+ERRORS = (OSError, ValueError, TypeError, KeyError, IndexError, subprocess.SubprocessError, sqlite3.Error)
 AGENT_SOURCES = ("mao", "codex", "gemini", "antigravity")
 BACKUPS = {"borg", "borgmatic", "duplicacy", "duplicity", "kopia", "rclone",
            "restic", "rsnapshot", "rsync", "proxmox-backup-client", "dpkg-db-backup"}
@@ -179,17 +182,40 @@ def marker_state(record):
     return state if state in RESULTS else "unknown"
 
 
-def mao_task_state():
+def mao_task_state(*, retirement=False, processes=()):
     bridge = HOME / ".local/share/relay/server/bridge"
+    if retirement:
+        # A live or ambiguous MAO installation stays subject to its normal probe.
+        if not any(name.startswith(("mao", "relay")) for _, name, _ in processes):
+            try:
+                with socket.socket(socket.AF_UNIX) as connection:
+                    connection.settimeout(0.25)
+                    connection.connect(str(bridge / "bridge.sock"))
+            except (FileNotFoundError, ConnectionRefusedError):
+                try:
+                    tasks = mao_tasks(bridge)
+                except FileNotFoundError:
+                    tasks = []
+                if all(
+                    task["delivery"]["state"] in {"completed", "failed", "cancelled"}
+                    or task.get("turn_closed_at_ms") is not None
+                    for task in tasks
+                ):
+                    return "retired"
+                return "unknown"
     if not (bridge / "bridge.sock").is_socket():
         return "unknown"
     with socket.socket(socket.AF_UNIX) as connection:
         connection.settimeout(0.25)
         connection.connect(str(bridge / "bridge.sock"))
+    return combine(checked(mao_record_state, task) for task in mao_tasks(bridge))
+
+
+def mao_tasks(bridge):
     data = json.loads((bridge / "tasks/tasks.json").read_bytes())
-    if data["schema_version"] != 1 or not isinstance(data["tasks"], list):
-        return "unknown"
-    return combine(checked(mao_record_state, task) for task in data["tasks"])
+    if type(data["schema_version"]) is not int or data["schema_version"] != 1 or not isinstance(data["tasks"], list):
+        raise ValueError("unrecognized MAO task store")
+    return data["tasks"]
 
 
 def mao_record_state(task):
@@ -210,10 +236,82 @@ def checked(probe, *args):
         return "unknown"
 
 
+def retirement_configured():
+    try:
+        with os.fdopen(os.open(MAO_RETIREMENT, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as policy:
+            info = os.fstat(policy.fileno())
+            return (stat.S_ISREG(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022
+                    and policy.read(9) == b"retired\n")
+    except OSError:
+        return False
+
+
+T3_WORK_STATES = (
+    ("orchestration_v2_projection_runs", "status", {"completed", "interrupted", "failed", "cancelled", "rolled_back"}),
+    ("orchestration_v2_projection_nodes", "status", {"completed", "interrupted", "failed", "cancelled", "rolled_back"}),
+    ("orchestration_v2_projection_subagents", "status", {"completed", "failed", "cancelled"}),
+    ("orchestration_v2_projection_runtime_requests", "status", {"resolved", "cancelled", "dismissed"}),
+    ("orchestration_v2_thread_launch_workflows", "status", {"completed", "failed", "cancelled"}),
+    ("projection_thread_sessions", "status", {"idle", "ready", "stopped", "error"}),
+    ("provider_session_runtime", "status", {"idle", "ready", "stopped", "error"}),
+    ("workflow_runs", "status", {"completed", "stopped", "skipped", "cancelled"}),
+    ("scheduled_tasks", "last_run_status", {"never", "succeeded", "failed"}),
+    ("scheduled_task_webhook_pending", "state", set()),
+)
+T3_ACTIVE = {"preparing", "queued", "pending", "starting", "running", "waiting", "paused", "active"}
+
+
+def t3_database_state(path):
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=0.25)) as db:
+        db.execute("BEGIN")
+        projection = db.execute(
+            "SELECT schema_version, last_sequence FROM orchestration_v2_projection_metadata "
+            "WHERE projection_name = 'thread-projections'"
+        ).fetchone()
+        newest, = db.execute("SELECT max(sequence) FROM orchestration_v2_events").fetchone()
+        if not projection or projection[0] != 2 or (newest is not None and projection[1] < newest):
+            return "unknown"
+        states = []
+        for table, column, terminal in T3_WORK_STATES:
+            for value, in db.execute(f"SELECT DISTINCT {column} FROM {table}"):
+                states.append("idle" if value in terminal else "active" if value in T3_ACTIVE else "unknown")
+        if db.execute("SELECT 1 FROM scheduled_tasks WHERE last_run_queued = 1 LIMIT 1").fetchone():
+            return "active"
+        if db.execute("SELECT 1 FROM projection_thread_sessions WHERE active_turn_id IS NOT NULL LIMIT 1").fetchone():
+            return "active"
+        return combine(states)
+
+
+def holds_database(process, database):
+    for fd in (process / "fd").iterdir():
+        try:
+            if fd.samefile(database):
+                return True
+        except FileNotFoundError:
+            continue
+    return False
+
+
+def t3_state(processes):
+    root = HOME / ".t3"
+    database = root / "userdata/statev2.sqlite"
+    executable = root / "runtime/versions/0.1.18/t3"
+    for path, name, started in processes:
+        if name != "t3" or (path / "exe").readlink() != executable:
+            continue
+        # A snapshot from a stopped server is not evidence that T3 is idle.
+        if holds_database(path, database):
+            state = t3_database_state(database)
+            if holds_database(path, database) and process_stat(path)[3] == started:
+                return state
+    return "unknown"
+
+
 def agent_status():
+    retirement = retirement_configured()
+    processes = list(local_processes())
     states = {name: [] for name in AGENT_SOURCES}
-    states["mao"].append(checked(mao_task_state))
-    for path, name, start in local_processes():
+    for path, name, start in processes:
         if name == "codex":
             states["codex"].append(checked(codex_process, path))
         elif name == "agy":
@@ -228,7 +326,16 @@ def agent_status():
                 continue
             except PermissionError:
                 states["gemini"].append("unknown")
-    return {name: combine(values) for name, values in states.items()}
+    result = {name: combine(values) for name, values in states.items()}
+    if retirement:
+        try:
+            result["mao"] = mao_task_state(retirement=True, processes=processes)
+        except ERRORS:
+            result["mao"] = "unknown"
+        result["t3"] = checked(t3_state, processes)
+    else:
+        result["mao"] = checked(mao_task_state)
+    return result
 
 
 def backup_status():
@@ -296,13 +403,16 @@ def gemini_hook():
 
 def collect():
     states = dict.fromkeys(AGENT_SOURCES, "unknown")
+    retirement = retirement_configured()
+    if retirement:
+        states["t3"] = "unknown"
     try:
         result = json.loads(subprocess.check_output(
             ("/usr/sbin/runuser", "-u", "deluka", "--", "/usr/bin/python3", "-I", __file__, "agents"),
             timeout=2, stderr=subprocess.DEVNULL,
         ))
         for name in states:
-            if result[name] in RESULTS:
+            if result[name] in RESULTS or (retirement and name == "mao" and result[name] == "retired"):
                 states[name] = result[name]
     except ERRORS:
         pass

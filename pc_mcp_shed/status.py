@@ -81,8 +81,13 @@ async def shed_work_status() -> dict:
         if isinstance(value, dict) and set(value) == {"sources", "guided_blockers", "automatic_blockers"}:
             sources = value["sources"]
             if (
-                isinstance(sources, dict) and set(sources) == set(WORK_SOURCES)
-                and all(state in ("idle", "active", "unknown", "stale") for state in sources.values())
+                isinstance(sources, dict)
+                and set(sources) in (set(WORK_SOURCES), {*WORK_SOURCES, "t3"})
+                and all(
+                    state in ("idle", "active", "unknown", "stale")
+                    or (source == "mao" and state == "retired" and "t3" in sources)
+                    for source, state in sources.items()
+                )
                 and all(isinstance(value[key], list) and all(isinstance(item, str) for item in value[key])
                         for key in ("guided_blockers", "automatic_blockers"))
             ):
@@ -138,7 +143,11 @@ async def _submit_sleep(command):
 def _observed_work_blockers(report):
     if report["receiver"] != "confirmed":
         return ["work_status_unverified"]
-    return [f"{source}_{state}" for source, state in report["sources"].items() if state != "idle"]
+    sources = report["sources"]
+    return [
+        f"{source}_{state}" for source, state in sources.items()
+        if state != "idle" and not (source == "mao" and state == "retired" and "t3" in sources)
+    ]
 
 
 async def work_blockers():

@@ -27,6 +27,7 @@ LAB_COMMANDS = {
 WIRE_COMMANDS = {"report", *GUIDED_COMMANDS, *LAB_COMMANDS}
 CAPABILITY_COMMANDS = {"capabilities", "guided-capabilities", "manual-capabilities", "automatic-capabilities"}
 SOURCES = ("mao", "codex", "gemini", "antigravity", "backups")
+MAO_RETIREMENT = Path("/etc/pc-mcp-shed-mao-retired")
 CONFIRMED_SOURCES = ("mao", "codex", "backups")
 MAX_AGE = 10
 CHECK_ERRORS = (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError)
@@ -52,19 +53,28 @@ def secure_open(path):
     return os.fdopen(fd, "rb")
 
 
-def work_status(data, boot_id, now):
-    states = dict.fromkeys(SOURCES, "unknown")
+def mao_retired():
+    try:
+        with secure_open(MAO_RETIREMENT) as policy:
+            return policy.read(9) == b"retired\n"
+    except (OSError, ValueError):
+        return False
+
+
+def work_status(data, boot_id, now, *, retirement=False):
+    states = dict.fromkeys((*SOURCES, "t3") if retirement else SOURCES, "unknown")
     if not isinstance(data, dict) or data.get("boot_id") != boot_id:
         return states
-    for name in SOURCES:
+    for name in states:
         record = data.get(name)
         if not isinstance(record, dict) or set(record) != {"state", "checked_at"}:
             continue
         checked = record["checked_at"]
         if type(checked) not in (int, float) or not 0 <= checked <= now:
             continue
-        if record["state"] in ("active", "idle"):
-            states[name] = record["state"] if now - checked <= MAX_AGE else "stale"
+        state = record["state"]
+        if state in ("active", "idle") or (retirement and name == "mao" and state == "retired"):
+            states[name] = state if now - checked <= MAX_AGE else "stale"
     return states
 
 
@@ -242,9 +252,13 @@ def sleep_evaluation(peer_pid=None, *, report=False, guided=False):
             guided_blockers.append("local_session_not_idle")
     except CHECK_ERRORS:
         common.append("sessions_unverified")
-    states = work_status(work, boot_id, time.monotonic())
-    automatic_blockers.extend(f"{name}_{state}" for name, state in states.items() if state != "idle")
-    guided_blockers.extend(f"{name}_{state}" for name, state in states.items() if state != "idle")
+    states = work_status(work, boot_id, time.monotonic(), retirement=mao_retired())
+    work_blockers = [
+        f"{name}_{state}" for name, state in states.items()
+        if state != "idle" and not (name == "mao" and state == "retired")
+    ]
+    automatic_blockers.extend(work_blockers)
+    guided_blockers.extend(work_blockers)
     if record is not None and not guided_lease(record, boot_id, time.monotonic()):
         guided_blockers.append("confirmation_expired_or_invalid")
     return {
@@ -264,6 +278,8 @@ def allowed(command, peer_pid):
                 return False
     result, record = sleep_evaluation(peer_pid, guided=guided)
     if result["guided_blockers" if guided else "automatic_blockers"]:
+        return False
+    if mode == "automatic" and "t3" in result.get("sources", {}):
         return False
     if command == "guided-sleep":
         # Consume before submitting the request. An ambiguous result cannot re-use the release.

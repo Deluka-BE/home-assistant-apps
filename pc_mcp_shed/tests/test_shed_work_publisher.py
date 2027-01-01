@@ -1,5 +1,7 @@
 import importlib.util
 import json
+import socket
+import sqlite3
 from pathlib import Path
 from unittest.mock import patch
 
@@ -110,3 +112,50 @@ def test_unmanaged_waiting_cli_is_not_a_job(tmp_path):
         (tmp_path, name, "1") for name in ("claude", "opencode", "sshd", "grok")
     ]), patch.object(work, "mao_task_state", return_value="idle"):
         assert work.agent_status() == dict.fromkeys(work.AGENT_SOURCES, "idle")
+
+
+def test_mao_retirement_only_for_inactive_relay_and_closed_jobs(tmp_path, monkeypatch):
+    bridge = tmp_path / ".local/share/relay/server/bridge"
+    jobs = bridge / "tasks"
+    jobs.mkdir(parents=True)
+    store = jobs / "tasks.json"
+    monkeypatch.setattr(work, "HOME", tmp_path)
+    with socket.socket(socket.AF_UNIX) as wire:
+        wire.bind(str(bridge / "bridge.sock"))
+        for state, expected in (("completed", "retired"), ("delivered", "unknown"), ("queued", "unknown")):
+            store.write_text(json.dumps({"schema_version": 1, "tasks": [{"delivery": {"state": state}}]}))
+            assert work.mao_task_state(retirement=True) == expected
+        store.write_text(json.dumps({"schema_version": 1, "tasks": []}))
+        assert work.checked(work.mao_task_state) == "unknown"
+        with patch.object(work, "retirement_configured", return_value=True), \
+                patch.object(work, "local_processes", return_value=[(tmp_path, "mao-server", "1")]):
+            assert work.agent_status()["mao"] == "unknown"
+        wire.listen()
+        assert work.mao_task_state(retirement=True) == "idle"
+
+
+def test_t3_snapshot_requires_current_projection_and_understood_work_states(tmp_path):
+    path = tmp_path / "statev2.sqlite"
+    with sqlite3.connect(path) as db:
+        for table, column, _ in work.T3_WORK_STATES:
+            extra = ", last_run_queued integer" if table == "scheduled_tasks" else ""
+            if table == "projection_thread_sessions":
+                extra = ", active_turn_id text"
+            db.execute(f"CREATE TABLE {table} ({column} text{extra})")
+        db.execute("CREATE TABLE orchestration_v2_events (sequence int)")
+        db.execute("CREATE TABLE orchestration_v2_projection_metadata "
+                   "(projection_name text, schema_version int, last_sequence int)")
+        db.execute("INSERT INTO orchestration_v2_projection_metadata VALUES ('thread-projections', 2, 1)")
+        db.execute("INSERT INTO orchestration_v2_events VALUES (1)")
+        db.commit()
+        assert work.t3_database_state(path) == "idle"
+        assert work.t3_state([]) == "unknown"
+        for state, expected in (("running", "active"), ("queued", "active"), ("waiting", "active"),
+                                ("unrecognized", "unknown"), ("completed", "idle")):
+            db.execute("DELETE FROM orchestration_v2_projection_runs")
+            db.execute("INSERT INTO orchestration_v2_projection_runs VALUES (?)", (state,))
+            db.commit()
+            assert work.t3_database_state(path) == expected
+        db.execute("INSERT INTO orchestration_v2_events VALUES (2)")
+        db.commit()
+        assert work.t3_database_state(path) == "unknown"

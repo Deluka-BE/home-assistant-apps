@@ -43,6 +43,40 @@ def test_guided_status_requires_exact_response(monkeypatch):
     asyncio.run(verify())
 
 
+@pytest.mark.parametrize(("changes", "reason"), [
+    ({}, "ready"),
+    ({"t3": "active"}, "blocked_active_work"),
+    ({"t3": "unknown"}, "not_available"),
+    ({"codex": "active"}, "blocked_active_work"),
+    ({"backups": "unknown"}, "not_available"),
+    ({"gemini": "retired"}, "not_available"),
+    ({"t3": None}, "not_available"),
+])
+def test_shed_mcp_check_requires_live_work_even_with_retired_mao(monkeypatch, changes, reason):
+    async def verify():
+        sources = dict.fromkeys(status.WORK_SOURCES, "idle")
+        sources.update(mao="retired", t3="idle")
+        for name, state in changes.items():
+            if state is None:
+                del sources[name]
+            else:
+                sources[name] = state
+        reply = {"sources": sources, "guided_blockers": [], "automatic_blockers": []}
+        command = AsyncMock(side_effect=[
+            (0, b'{"device_id":"shed","protocol":1,"manual_sleep":true}'),
+            (0, json.dumps(reply).encode()),
+        ])
+        monkeypatch.setattr(status, "invoke", command)
+        monkeypatch.setattr(status, "power_allowed", lambda option: option == "allow_sleep")
+        async with create_connected_server_and_client_session(windows_transport.app) as session:
+            result = await session.call_tool("pc_device_power", {
+                "device_id": "shed", "action": "sleep", "check_only": True,
+            })
+        assert result.structuredContent["reason"] == reason
+        assert [c.args for c in command.await_args_list] == [(status.MANUAL_CAPABILITIES,), (status.WORK_STATUS,)]
+    asyncio.run(verify())
+
+
 @pytest.mark.parametrize(("source", "state", "outcome"), [
     ("codex", "active", "blocked_active_work"),
     ("backups", "active", "blocked_active_work"),

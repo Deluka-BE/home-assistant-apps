@@ -23,6 +23,12 @@ Shed controleert werkstatus, lokale sessies en slaapinhibitors opnieuw op de hos
 
 Zet **Slaapstand via PC MCP toestaan** aan onder **Shed → Toestemmingen** om de app toestemming te geven voor een expliciete Shed-slaapaanvraag. Deze instelling staat standaard uit. De bestaande Shed-ontvanger moet de slaapcontrole bevestigen en alle werkbronnen, inclusief back-ups, moeten rust melden.
 
+#### Shed zonder MAO
+
+Gebruik de uitfasering alleen nadat MAO op Shed buiten gebruik is gesteld en de bestaande werkpublisher, slaapontvanger en PC MCP-app deze status ondersteunen. De lokale beheerder kan dan op Shed het bestand `/etc/pc-mcp-shed-mao-retired` plaatsen met exact `retired` en een afsluitende newline. Het moet een regulier bestand van root zijn, leesbaar voor de werkpublisher en alleen schrijfbaar door root. Verwijder het bestand om de oorspronkelijke controle te herstellen.
+
+Met dit bestand blijft de normale MAO-controle gelden als Relay weer draait. Een onbereikbare Relay met open of onleesbare taken blijft blokkeren. Bij bevestigde uitfasering verschijnt MAO als `retired`. In deze modus is ook T3 een verplichte werkbron. De publisher leest uitsluitend statusvelden uit het actuele lokale T3-statusbestand van de draaiende versie 0.1.18. Bij een andere versie, een ontbrekende server of een onbekend of achterlopend schema blijft T3 `unknown`. De controles op Codex, Gemini, Antigravity, back-ups, sessies en systeeminhibitors blijven gelden. Automatische slaap blijft in deze modus geblokkeerd.
+
 ### MCP-tools
 
 | Tool | Gebruik |
