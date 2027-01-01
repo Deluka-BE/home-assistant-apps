@@ -34,7 +34,7 @@ def main(config_path=Path('/data/config.json'), seed=Path('/config/initial-confi
     service = Pironman5(config_path=str(config_path))
     register(dashboard_module.__app__, service.pm_auto.oled, service.pm_auto.ws2812)
     service.set_debug_level('INFO')
-    print('OLED text extension 0.3.0-alpha.1 ready; API port 34001', flush=True)
+    print('OLED text extension 0.3.0-alpha.2 ready; API port 34001', flush=True)
     service.start()
 
 

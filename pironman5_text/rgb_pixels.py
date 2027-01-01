@@ -1,8 +1,12 @@
 """GPL-2.0-only. Manual frames on the existing pm_auto 1.2.5 WS2812 writer."""
 from threading import Lock
-from time import sleep
+from math import exp
+from time import monotonic, sleep
 
-PIXEL_COUNT = 4
+from rgb_effects import (
+    EFFECTS, FRAME_INTERVAL, PIXEL_COUNT, TEMPERATURE_INTERVAL,
+    effect_rate, read_cpu_temperature, render_effect, temperature_heat,
+)
 BLACK = (0, 0, 0)
 
 
@@ -21,18 +25,47 @@ def make_pixel_ws2812(base, styles):
         def __init__(self, *args, **kwargs):
             self._pixel_lock = Lock()
             self._manual = False
+            self._reset_effect()
             super().__init__(*args, **kwargs)
             self._pixels = [(tuple(self.color or BLACK), False, 255)] * PIXEL_COUNT
 
         def update_config(self, config):
             with self._pixel_lock:
-                super().update_config(config)
+                previous_style = self.style
+                style = config.get("rgb_style")
+                if style in EFFECTS:
+                    super().update_config({key: value for key, value in config.items() if key != "rgb_style"})
+                    self.style = style
+                else:
+                    super().update_config(config)
+                if self.style != previous_style:
+                    self._reset_effect()
                 if (
-                    config.get("rgb_style") in styles
+                    style in styles or style in EFFECTS
                     or isinstance(config.get("rgb_color"), str)
                     or self.led_count != PIXEL_COUNT
                 ):
                     self._manual = False
+
+        def _reset_effect(self):
+            self._phase = 0.0
+            self._last_frame = None
+            self._next_temperature = None
+            self._heat = 0.0
+            self._target_heat = 0.0
+
+        def _render_effect(self, style, now):
+            elapsed = 0 if self._last_frame is None else min(now - self._last_frame, 0.25)
+            self._last_frame = now
+            self._phase += elapsed * effect_rate(self.speed)
+            if style == "Temperature Ember":
+                if self._next_temperature is None or now >= self._next_temperature:
+                    self._target_heat = temperature_heat(read_cpu_temperature())
+                    if self._next_temperature is None:
+                        self._heat = self._target_heat
+                    self._next_temperature = now + TEMPERATURE_INTERVAL
+                self._heat += (self._target_heat - self._heat) * (1 - exp(-elapsed / 3))
+            self.fill_pattern(render_effect(style, self._phase, self.brightness, self._heat))
 
         def _supports_pixels(self):
             return self.is_ready() and self.led_count == PIXEL_COUNT and len(self.strip) == PIXEL_COUNT
@@ -43,6 +76,7 @@ def make_pixel_ws2812(base, styles):
             return {
                 "active": self._manual,
                 "enabled": self.enable,
+                "effects": EFFECTS,
                 "pixels": [
                     {"rgb": rgb, "on": on, "brightness": brightness}
                     for rgb, on, brightness in self._pixels
@@ -85,6 +119,8 @@ def make_pixel_ws2812(base, styles):
                     if not self._manual:
                         self._pixels = [(color, False, level) for color, _, level in self._pixels]
                     self._pixels[index] = (rgb, on, brightness)
+                if not self._manual:
+                    self._reset_effect()
                 self._manual = True
                 return self._status()
 
@@ -99,7 +135,9 @@ def make_pixel_ws2812(base, styles):
                 try:
                     with self._pixel_lock:
                         enabled, manual, style = self.enable, self._manual, self.style
+                        effect = enabled and not manual and style in EFFECTS and self._supports_pixels()
                         if not enabled:
+                            self._last_frame = None
                             self.clear()
                             self.strip.show()
                         elif manual:
@@ -108,12 +146,16 @@ def make_pixel_ws2812(base, styles):
                                 if on else BLACK
                                 for rgb, on, level in self._pixels
                             ])
+                        elif effect:
+                            self._render_effect(style, monotonic())
                     if not enabled:
                         sleep(1)
                     elif manual:
                         sleep(0.1)
-                    elif style in styles:
-                        getattr(self, style)()
+                    elif effect:
+                        sleep(FRAME_INTERVAL)
+                    else:
+                        getattr(self, style if style in styles else "solid")()
                         self.counter = (self.counter + 1) % self.counter_max
                 except Exception as error:
                     self.log.error("WS2812 error: %s", error)

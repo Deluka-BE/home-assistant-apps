@@ -32,3 +32,19 @@ Zie [VISUALS.md in de bronrepository](https://github.com/Deluka-BE/pironman5-ole
 Zie [LEESMIJ.md in de bronrepository](https://github.com/Deluka-BE/pironman5-oled-text/blob/main/LEESMIJ.md) voor installatie, instellingenovername,
 Node-RED, testresultaten en terugschakelen. Tien lokale softwaretests geslaagd; een eerste gebruiker heeft tekstweergave
 en terugkeer naar het standaardscherm op een Pi bevestigd. Verdere hardwaretests blijven nodig.
+
+## RGB-effecten
+
+Kies **Ember**, **Aurora**, **Scanner** of **Temperature Ember** via de groepslamp
+of **RGB effect**. **RGB effect speed** bepaalt het tempo (0 is langzaam,
+100 snel) en de groepshelderheid bepaalt de intensiteit. De effecten gebruiken
+eigen kleuren. Kies **solid** om de ingestelde groepskleur te gebruiken.
+Een losse led bedienen onderbreekt het effect tijdelijk. Kies het effect opnieuw
+om het te hervatten. Het laatst gekozen groepseffect blijft na een herstart bewaard.
+
+- **Ember** geeft elke led een eigen trage rood-oranje-gouden gloed.
+- **Aurora** laat blauw, groen en violet vloeiend langs de vier leds schuiven.
+- **Scanner** laat een rood lichtpunt heen en weer lopen met een uitdovende staart.
+- **Temperature Ember** loopt op van gedimd rood bij 40 °C tot helder goudrood
+  bij 80 °C. Bij ontbrekende of ongeldige metingen fadet het naar het gedimde
+  profiel. Het effect leest alleen de CPU-temperatuur en wijzigt de fanregeling niet.

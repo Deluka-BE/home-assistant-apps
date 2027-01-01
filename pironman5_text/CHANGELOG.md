@@ -1,3 +1,8 @@
+# 0.3.0-alpha.2
+
+- Vier lokale RGB-effecten met de bestaande snelheid en groepshelderheid.
+- Temperature Ember kleurt warmer bij hogere CPU-temperatuur en dimt bij een ontbrekende meting.
+
 # 0.3.0-alpha.1
 
 - Vier WS2812-leds afzonderlijk bedienen met Pironman 5 Control 0.2.0-alpha.1.
