@@ -8,6 +8,8 @@ Zet uitsluitend na de afwezigheidssimulaties en een afgesproken live proef de au
 
 De automatische opdracht is uitsluitend voor de vertrouwde Pi 4-app. Die leest de aanwezigheid via de lokale Home Assistant-API. Shed controleert de SSH-herkomst, de lokale toestemming en de actuele werkbronnen vlak vóór het slaapverzoek. De Pi 5 gebruikt zijn bestaande afzonderlijke route.
 
+Voor handmatige slaap via productie op Pi 5 (`192.168.0.3`) hoort `pc-mcp-pi5-actions.sh` op de bestaande geforceerde SSH-route te staan als `/home/deluka/.ssh/pc-mcp-pi5-actions` (`deluka`, modus `0700`). De bijgewerkte ontvanger vereist apart toestemming via `/etc/pc-mcp-pi5-manual-sleep`. Deze begint uit. De lokale beheerder kan die toestemming geven met een regulier root-owned bestand, modus `0644`, met exact `enabled` en een afsluitende newline. De bestaande, geauthenticeerde SSH-route en werkcontroles blijven vereist. De Pi 4-vlag machtigt alleen Pi 4. De Pi 5-vlag verleent geen toestemming voor begeleide of automatische slaap.
+
 ## Uitfasering van MAO op productie-Shed na releasegoedkeuring
 
 1. Verhoog bij de release de versie in `pc_mcp_shed/config.yaml` en laat de bestaande workflow **PC MCP ARM64** slagen. De productie-app op Pi 5 heet `d0d7fc8a_pc_mcp_shed`. Neem één gedeeltelijke Home Assistant-back-up van alleen die app en controleer dat de huidige appversie uit die back-up en de bestaande bron herstelbaar is. Stem het publicatiemoment af op de automatische update-instelling van die app.

@@ -261,7 +261,7 @@ class SuspendTests(unittest.TestCase):
                 patch.object(receiver, "secure_open", return_value=BytesIO(b"enabled\n")) as policy, \
                 patch.object(receiver, "sleep_evaluation", return_value=({"automatic_blockers": []}, None)):
             self.assertTrue(receiver.allowed("manual-sleep", 123))
-            peer.assert_called_once_with(123)
+            peer.assert_called_once_with(123, allow_pi5_manual=True)
             policy.assert_called_once_with(Path("/etc/pc-mcp-pi4-manual-sleep"))
         with patch.object(receiver, "request_session") as peer, \
                 patch.object(receiver, "secure_open", return_value=BytesIO(b"off\n")) as policy:
@@ -278,6 +278,42 @@ class SuspendTests(unittest.TestCase):
                         patch.object(receiver, "secure_open", return_value=BytesIO(b"enabled\n")), \
                         patch.object(receiver, "sleep_evaluation", return_value=({"automatic_blockers": [blocker]}, None)):
                     self.assertFalse(receiver.allowed(command, 123))
+
+    def test_production_session_only_allowed_for_manual_and_keeps_identity_checks(self):
+        remote = {"Name": "deluka", "Class": "user", "Remote": "yes",
+                  "RemoteHost": receiver.PI5, "Service": "sshd"}
+        answers = [{"type": "o", "data": ["/org/freedesktop/login1/session/c2"]},
+                   {"type": "s", "data": "c2"}]
+        with patch.object(receiver, "read_json", side_effect=answers * 4), \
+                patch.object(receiver, "session_properties", side_effect=[
+                    remote, remote, dict(remote, RemoteHost="192.168.0.99"), dict(remote, Name="other"),
+                ]):
+            self.assertEqual(receiver.request_session(123, allow_pi5_manual=True), receiver.PI5)
+            with self.assertRaises(ValueError):
+                receiver.request_session(123)
+            for _ in range(2):
+                with self.assertRaises(ValueError):
+                    receiver.request_session(123, allow_pi5_manual=True)
+
+    def test_production_wrapper_only_forwards_manual_power(self):
+        wrapper = Path(__file__).resolve().parents[1] / "receivers/shed_lab/pc-mcp-pi5-actions.sh"
+        # Replace the receiver exec with a printer before exercising shell routing.
+        original = wrapper.read_text()
+        template = original.replace(
+            "exec /usr/bin/python3 -I /usr/local/libexec/pc-mcp-shed-suspend.py",
+            """exec /bin/bash -c 'printf "%s\\n" "$SSH_ORIGINAL_COMMAND"'""",
+        )
+        self.assertEqual(original.count("exec /usr/bin/python3 -I /usr/local/libexec/pc-mcp-shed-suspend.py"), 3)
+        for action in ("manual-capabilities", "manual-sleep", "automatic-capabilities",
+                       "automatic-sleep", "guided-sleep", "restart"):
+            result = subprocess.run(
+                ["/bin/bash", "-c", template], text=True, capture_output=True,
+                env={**os.environ, "SSH_ORIGINAL_COMMAND": "shed-" + action},
+            )
+            if action.startswith("manual-"):
+                self.assertEqual((result.returncode, result.stdout.strip()), (0, action))
+            else:
+                self.assertEqual((result.returncode, result.stdout), (126, ""))
 
 
 if __name__ == "__main__":

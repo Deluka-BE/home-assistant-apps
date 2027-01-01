@@ -1,6 +1,9 @@
 import asyncio
+import importlib.util
 import json
 import re
+from io import BytesIO
+from pathlib import Path
 from unittest.mock import AsyncMock
 
 import httpx
@@ -40,6 +43,72 @@ def test_guided_status_requires_exact_response(monkeypatch):
         assert [c.args for c in command.await_args_list] == [
             (status.GUIDED_CAPABILITIES,), (status.GUIDED_CAPABILITIES,), (status.WORK_STATUS,), (status.GUIDED_SLEEP,),
         ]
+    asyncio.run(verify())
+
+
+def test_production_check_uses_explicit_manual_policy_without_executing(monkeypatch):
+    source = Path(__file__).resolve().parents[1] / "receivers/shed_lab/shed-suspend.py"
+    spec = importlib.util.spec_from_file_location("shed_manual_receiver", source)
+    receiver = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(receiver)
+    policy_contents = {}
+    checked_policies = []
+    sent = []
+    report = json.loads(idle_report())
+    report["sources"].update(mao="retired", t3="idle")
+
+    def system_report(args):
+        if "GetSessionByPID" in args:
+            return {"type": "o", "data": ["/org/freedesktop/login1/session/c2"]}
+        return {"type": "s", "data": "c2"}
+
+    def open_policy(path):
+        checked_policies.append(path)
+        if path not in policy_contents:
+            raise FileNotFoundError(path)
+        return BytesIO(policy_contents[path])
+
+    async def invoke(action):
+        sent.append(action)
+        if action == status.WORK_STATUS:
+            return 0, json.dumps(report).encode()
+        assert action == status.MANUAL_CAPABILITIES
+        command = "manual-capabilities"
+        try:
+            code, payload = receiver.act(
+                command, lambda: receiver.allowed(command, 123),
+                lambda: pytest.fail("A check attempted to suspend Shed"),
+            )
+        except receiver.CHECK_ERRORS:
+            code, payload = receiver.reply(command)
+        return code, json.dumps(payload).encode()
+
+    monkeypatch.setattr(receiver, "read_json", system_report)
+    monkeypatch.setattr(receiver, "session_properties", lambda _: {
+        "Name": "deluka", "Class": "user", "Remote": "yes", "RemoteHost": "192.168.0.3", "Service": "sshd",
+    })
+    monkeypatch.setattr(receiver, "secure_open", open_policy)
+    monkeypatch.setattr(receiver, "sleep_evaluation", lambda peer_pid, *, guided=False: (report, None))
+    monkeypatch.setattr(status, "invoke", invoke)
+    monkeypatch.setattr(status, "power_allowed", lambda option: option == "allow_sleep")
+    pi5_policy = Path("/etc/pc-mcp-pi5-manual-sleep")
+
+    async def verify():
+        policy_contents[Path("/etc/pc-mcp-pi4-manual-sleep")] = b"enabled\n"
+        async with create_connected_server_and_client_session(windows_transport.app) as session:
+            args = {"device_id": "shed", "action": "sleep", "check_only": True}
+            result = await session.call_tool("pc_device_power", args)
+            assert result.structuredContent["blockers"] == ["manual_sleep_not_authorized"]
+            policy_contents[pi5_policy] = b"enabled\n"
+            result = await session.call_tool("pc_device_power", args)
+            assert result.structuredContent["outcome"] == "ready"
+            report["sources"]["t3"] = "active"
+            report["automatic_blockers"] = ["t3_active"]
+            result = await session.call_tool("pc_device_power", args)
+            assert result.structuredContent["blockers"] == ["t3_active"]
+        assert sent == [status.MANUAL_CAPABILITIES, status.WORK_STATUS] * 3
+        assert checked_policies == [pi5_policy] * 3
+
     asyncio.run(verify())
 
 

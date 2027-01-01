@@ -19,6 +19,7 @@ SOCKET = "/run/pc-mcp-shed-suspend.sock"
 WORK = Path("/run/pc-mcp-shed-work")
 LEDGER = Path("/run/pc-mcp-shed-guided-ledger")
 PI4 = "192.168.0.4"
+PI5 = "192.168.0.3"
 GUIDED_COMMANDS = {"guided-capabilities", "guided-sleep"}
 LAB_COMMANDS = {
     "manual-capabilities": "manual", "manual-sleep": "manual",
@@ -145,7 +146,7 @@ def session_properties(session):
     return dict(line.split("=", 1) for line in output.splitlines())
 
 
-def request_session(pid):
+def request_session(pid, *, allow_pi5_manual=False):
     result = read_json((BUS[0], "--json=short", *BUS[1:], "GetSessionByPID", "u", str(pid)))
     path, = result["data"]
     if result["type"] != "o" or not path.startswith("/org/freedesktop/login1/session/"):
@@ -156,9 +157,13 @@ def request_session(pid):
     if prop["type"] != "s" or not re.fullmatch(r"[A-Za-z0-9_-]+", session):
         raise ValueError("unverified client session")
     values = session_properties(session)
-    if values != {"Name": "deluka", "Class": "user", "Remote": "yes", "RemoteHost": PI4, "Service": "sshd"}:
-        raise ValueError("unverified Pi 4 SSH session")
-    return session
+    remote = values.get("RemoteHost")
+    peers = (PI4, PI5) if allow_pi5_manual else (PI4,)
+    if remote not in peers or values != {
+        "Name": "deluka", "Class": "user", "Remote": "yes", "RemoteHost": remote, "Service": "sshd",
+    }:
+        raise ValueError("unverified sleep client SSH session")
+    return remote
 
 
 def read_state(name):
@@ -272,8 +277,13 @@ def allowed(command, peer_pid):
     guided = command in GUIDED_COMMANDS
     mode = LAB_COMMANDS.get(command)
     if mode is not None:
-        request_session(peer_pid)
-        with secure_open(Path(f"/etc/pc-mcp-pi4-{mode}-sleep")) as policy:
+        if mode == "manual":
+            peer = request_session(peer_pid, allow_pi5_manual=True)
+            route = "pi5" if peer == PI5 else "pi4"
+        else:
+            request_session(peer_pid)
+            route = "pi4"
+        with secure_open(Path(f"/etc/pc-mcp-{route}-{mode}-sleep")) as policy:
             if policy.read(9) != b"enabled\n":
                 return False
     result, record = sleep_evaluation(peer_pid, guided=guided)
