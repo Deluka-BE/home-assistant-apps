@@ -1,0 +1,20 @@
+name: Pironman ARM64
+on:
+  push:
+    branches: [main, 'feature/pironman-pixels']
+    paths: ['pironman5_text/**', '.github/workflows/pironman-arm64.yaml']
+  pull_request:
+    paths: ['pironman5_text/**', '.github/workflows/pironman-arm64.yaml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native ARM64 add-on
+        run: |
+          test "$(uname -m)" = aarch64
+          docker build --platform linux/arm64 -t pironman-test pironman5_text
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' pironman-test)" = linux/arm64
