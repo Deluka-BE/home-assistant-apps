@@ -1,4 +1,5 @@
 import importlib.util
+import os
 import subprocess
 import tempfile
 import unittest
@@ -8,6 +9,11 @@ from unittest.mock import Mock, patch
 spec = importlib.util.spec_from_file_location("shed_suspend", Path(__file__).resolve().parents[1] / "receivers/shed_lab/shed-suspend.py")
 receiver = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(receiver)
+publisher_spec = importlib.util.spec_from_file_location(
+    "shed_work_marker", Path(__file__).resolve().parents[1] / "receivers/shed_work/shed-work.py"
+)
+publisher = importlib.util.module_from_spec(publisher_spec)
+publisher_spec.loader.exec_module(publisher)
 
 
 def work():
@@ -36,6 +42,28 @@ class SuspendTests(unittest.TestCase):
         self.assertEqual(receiver.work_status(state, "boot", 106, retirement=True)["mao"], "stale")
         state["codex"]["state"] = "retired"
         self.assertEqual(receiver.work_status(state, "boot", 100, retirement=True)["codex"], "unknown")
+
+    def test_retirement_marker_requires_kernel_verified_root_owner(self):
+        with tempfile.TemporaryDirectory() as dirname:
+            path = Path(dirname) / "policy"
+            target = Path(dirname) / "target"
+            with patch.object(receiver, "MAO_RETIREMENT", path), patch.object(publisher, "MAO_RETIREMENT", path):
+                read = lambda: (receiver.mao_retired(), publisher.retirement_configured())
+                self.assertEqual(read(), (False, False))
+                path.write_bytes(b"retired\n")
+                path.chmod(0o644)
+                is_root_owned = path.stat().st_uid == 0
+                self.assertEqual(is_root_owned, os.getuid() == 0)
+                self.assertEqual(read(), (is_root_owned, is_root_owned))
+                path.chmod(0o664)
+                self.assertEqual(read(), (False, False))
+                path.chmod(0o644)
+                path.write_bytes(b"retired\nextra")
+                self.assertEqual(read(), (False, False))
+                path.write_bytes(b"retired\n")
+                path.rename(target)
+                path.symlink_to(target)
+                self.assertEqual(read(), (False, False))
 
     def test_profile_preserves_manual_work_gate_and_keeps_automatic_ineligible(self):
         from io import BytesIO

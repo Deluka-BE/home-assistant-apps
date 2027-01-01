@@ -3,9 +3,11 @@
 
 import fcntl
 from contextlib import closing
+import grp
 import json
 import os
 from pathlib import Path
+import pwd
 import re
 import socket
 import sqlite3
@@ -259,6 +261,8 @@ T3_WORK_STATES = (
     ("scheduled_task_webhook_pending", "state", set()),
 )
 T3_ACTIVE = {"preparing", "queued", "pending", "starting", "running", "waiting", "paused", "active"}
+T3_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?"
+                        r"(?:\+[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?")
 
 
 def t3_database_state(path):
@@ -269,7 +273,8 @@ def t3_database_state(path):
             "WHERE projection_name = 'thread-projections'"
         ).fetchone()
         newest, = db.execute("SELECT max(sequence) FROM orchestration_v2_events").fetchone()
-        if not projection or projection[0] != 2 or (newest is not None and projection[1] < newest):
+        if (not projection or projection[0] != 2 or type(projection[1]) is not int or projection[1] < 0
+                or (newest is not None and projection[1] < newest)):
             return "unknown"
         states = []
         for table, column, terminal in T3_WORK_STATES:
@@ -282,28 +287,75 @@ def t3_database_state(path):
         return combine(states)
 
 
-def holds_database(process, database):
+def holds_database(process, database_stat):
     for fd in (process / "fd").iterdir():
         try:
-            if fd.samefile(database):
+            if os.path.samestat(fd.stat(), database_stat):
                 return True
         except FileNotFoundError:
             continue
     return False
 
 
+def private_group(uid):
+    user = pwd.getpwuid(uid)
+    group = grp.getgrgid(user.pw_gid)
+    if set(group.gr_mem) <= {user.pw_name} and not any(
+        member.pw_gid == group.gr_gid and member.pw_uid != uid for member in pwd.getpwall()
+    ):
+        return group.gr_gid
+    return None
+
+
+def managed_t3_executable(process, root, owner, group):
+    if process.stat().st_uid != owner:
+        return None
+    proc_exe = process / "exe"
+    executable = proc_exe.readlink()
+    versions = root / "runtime/versions"
+    if executable.name != "t3" or executable.parent.parent != versions or not T3_VERSION.fullmatch(executable.parent.name):
+        return None
+    for path in (root, root / "runtime", versions, executable.parent):
+        info = path.lstat()
+        if (not stat.S_ISDIR(info.st_mode) or info.st_uid != owner or info.st_mode & 0o002
+                or (info.st_mode & 0o020 and info.st_gid != group)):
+            return None
+    info = executable.lstat()
+    if (stat.S_ISREG(info.st_mode) and info.st_uid == owner and info.st_mode & 0o100
+            and not info.st_mode & 0o6022 and os.path.samestat(info, proc_exe.stat())):
+        return info
+    return None
+
+
 def t3_state(processes):
     root = HOME / ".t3"
     database = root / "userdata/statev2.sqlite"
-    executable = root / "runtime/versions/0.1.18/t3"
+    owner = os.getuid()
+    try:
+        data_dir = database.parent.lstat()
+        database_stat = database.lstat()
+    except FileNotFoundError:
+        return "unknown"
+    if (not stat.S_ISDIR(data_dir.st_mode) or not stat.S_ISREG(database_stat.st_mode)
+            or any(info.st_uid != owner or info.st_mode & 0o022 for info in (data_dir, database_stat))):
+        return "unknown"
+    group = private_group(owner)
     for path, name, started in processes:
-        if name != "t3" or (path / "exe").readlink() != executable:
+        if name != "t3":
             continue
-        # A snapshot from a stopped server is not evidence that T3 is idle.
-        if holds_database(path, database):
+        try:
+            executable = managed_t3_executable(path, root, owner, group)
+            if executable is None or not holds_database(path, database_stat):
+                continue
             state = t3_database_state(database)
-            if holds_database(path, database) and process_stat(path)[3] == started:
+            current = managed_t3_executable(path, root, owner, group)
+            name, process_state, _, start = process_stat(path)
+            if (current is not None and os.path.samestat(executable, current)
+                    and name == "t3" and process_state != "Z" and start == started
+                    and os.path.samestat(database_stat, database.lstat()) and holds_database(path, database_stat)):
                 return state
+        except FileNotFoundError:
+            continue
     return "unknown"
 
 

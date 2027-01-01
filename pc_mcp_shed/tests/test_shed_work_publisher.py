@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import socket
 import sqlite3
 from pathlib import Path
@@ -156,6 +157,60 @@ def test_t3_snapshot_requires_current_projection_and_understood_work_states(tmp_
             db.execute("INSERT INTO orchestration_v2_projection_runs VALUES (?)", (state,))
             db.commit()
             assert work.t3_database_state(path) == expected
+        for state, expected in (("paused", "active"), ("future-state", "unknown"), ("completed", "idle")):
+            db.execute("DELETE FROM workflow_runs")
+            db.execute("INSERT INTO workflow_runs VALUES (?)", (state,))
+            db.commit()
+            assert work.t3_database_state(path) == expected
+        db.execute("UPDATE orchestration_v2_projection_metadata SET schema_version = 3")
+        db.commit()
+        assert work.t3_database_state(path) == "unknown"
+        db.execute("UPDATE orchestration_v2_projection_metadata SET schema_version = 2")
         db.execute("INSERT INTO orchestration_v2_events VALUES (2)")
         db.commit()
         assert work.t3_database_state(path) == "unknown"
+
+
+def test_t3_process_uses_a_live_managed_binary_and_the_same_database(tmp_path, monkeypatch):
+    root = tmp_path / ".t3"
+    database = root / "userdata/statev2.sqlite"
+    database.parent.mkdir(parents=True)
+    database.touch()
+    versions = root / "runtime/versions"
+    executable = versions / "0.2.5-beta.1/t3"
+    executable.parent.mkdir(parents=True)
+    executable.touch(mode=0o700)
+    process = tmp_path / "123"
+    fds = process / "fd"
+    fds.mkdir(parents=True)
+    proc_exe = process / "exe"
+    proc_exe.symlink_to(executable)
+    fd = fds / "3"
+    fd.symlink_to(database)
+    monkeypatch.setattr(work, "HOME", tmp_path)
+    monkeypatch.setattr(work, "process_stat", lambda _: ("t3", "S", 1, "1234"))
+    monkeypatch.setattr(work, "t3_database_state", lambda path: "idle" if path == database else "unknown")
+    processes = [(process, "t3", "1234")]
+    assert work.t3_state(processes) == "idle"
+    assert work.t3_state([(process, "t3", "old-pid")]) == "unknown"
+    fd.unlink()
+    fd.symlink_to(executable)
+    assert work.t3_state(processes) == "unknown"
+    fd.unlink()
+    fd.symlink_to(database)
+    executable.chmod(0o722)
+    assert work.t3_state(processes) == "unknown"
+    executable.chmod(0o700)
+    unrelated = tmp_path / "t3"
+    unrelated.touch(mode=0o700)
+    malformed = versions / "arbitrary/t3"
+    malformed.parent.mkdir()
+    malformed.touch(mode=0o700)
+    for path in (unrelated, malformed):
+        proc_exe.unlink()
+        proc_exe.symlink_to(path)
+        assert work.t3_state(processes) == "unknown"
+    proc_exe.unlink()
+    proc_exe.symlink_to(executable)
+    with patch.object(work.os, "getuid", return_value=os.getuid() + 1):
+        assert work.t3_state(processes) == "unknown"
