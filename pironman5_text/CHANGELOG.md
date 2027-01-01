@@ -1,3 +1,10 @@
+# 0.3.0-alpha.1
+
+- Vier WS2812-leds afzonderlijk bedienen met Pironman 5 Control 0.2.0-alpha.1.
+- De interne RGB-API ondersteunt een volledig frame en deelupdates met teruggelezen status.
+- De groepslamp blijft de hoofdschakelaar en regelt de globale helderheid. Een groepskleur, groepseffect of herstart beëindigt de tijdelijke pixelmodus.
+- OLED, ventilator en powerbutton doorliepen de softwaretests. Fysieke SPI en ledvolgorde zijn niet geverifieerd.
+
 # 0.2.0 — 2026-09-12
 
 - font_size 8, 12, 16 of 24; maximaal 4, 3, 2 of 1 tekstregel.

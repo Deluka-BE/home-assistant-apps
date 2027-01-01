@@ -1,6 +1,6 @@
 name: "Pironman 5 OLED tekst (test)"
 description: "Pironman 5 met eigen OLED-tekst vanuit Node-RED"
-version: "0.2.0"
+version: "0.3.0-alpha.1"
 slug: pironman5_text
 arch:
   - aarch64
