@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.11
+- Ondersteun expliciete uitfasering van MAO op Shed. Werkstatus toont dan `retired` voor MAO en vereist een actuele status van het draaiende T3-proces.
+- Blokkeer handmatige slaap bij actief, onbekend of verouderd werk. Compatibele T3-updates kunnen hun eigen versiemap gebruiken.
+- Automatische slaap blijft uit in de uitfaseringsmodus.
+
 ## 0.1.10
 - Voeg de afzonderlijke toestemming **Slaapstand** toe onder **Shed → Toestemmingen**. De keuze blijft na een herstart bewaard en staat standaard uit.
 - Vereis voor Shed-slaap zowel de opgeslagen toestemming als bevestiging van de vaste ontvanger. Actief werk, back-ups en onbetrouwbare werkstatus blokkeren slaap.
